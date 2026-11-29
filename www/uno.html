@@ -25,7 +25,7 @@
       position: relative;
       width: 100vw;
       height: 100vh;
-      padding: 9px;
+      padding: 8px;
       background:
         repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 2px, transparent 2px, transparent 9px),
         linear-gradient(145deg, #4b2b16 0%, #2b160a 52%, #1c0d05 100%);
@@ -36,13 +36,13 @@
     .table-felt {
       position: relative;
       flex: 1;
-      border-radius: 22px;
-      border: 4px solid #6d3f21;
+      min-height: 0;
+      border-radius: 20px;
+      border: 3.5px solid #6d3f21;
       box-shadow:
-        inset 0 0 70px rgba(0, 0, 0, 0.72),
-        0 10px 30px rgba(0, 0, 0, 0.85);
-      background:
-        radial-gradient(circle at center, rgba(10, 35, 22, 0.25) 0%, rgba(7, 22, 14, 0.72) 100%);
+        inset 0 0 65px rgba(0, 0, 0, 0.72),
+        0 10px 28px rgba(0, 0, 0, 0.85);
+      background: radial-gradient(circle at center, rgba(10, 35, 22, 0.25) 0%, rgba(7, 22, 14, 0.75) 100%);
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -76,18 +76,17 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      width: min(290px, 62vw);
+      width: min(250px, 52vw);
       aspect-ratio: 3 / 2;
-      border-radius: 16px;
+      border-radius: 14px;
       overflow: hidden;
-      border: 2.5px solid rgba(254, 189, 17, 0.65);
-      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.75);
+      border: 2px solid rgba(254, 189, 17, 0.65);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
       opacity: 0.85;
     }
     .kurdistan-center-medallion svg {
       width: 100%;
       height: 100%;
-      opacity: 1;
       display: block;
     }
 
@@ -97,72 +96,88 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 8px 14px;
-      background: rgba(9, 15, 11, 0.78);
+      padding: 6px 12px;
+      background: rgba(9, 15, 11, 0.82);
       border-bottom: 1px solid rgba(251, 191, 36, 0.35);
       backdrop-filter: blur(6px);
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
     }
     .top-left, .top-right {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
     }
     .pill-btn {
       background: rgba(245, 158, 11, 0.16);
       border: 1px solid rgba(245, 158, 11, 0.5);
       color: #fde68a;
-      padding: 6px 12px;
+      padding: 5px 10px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 800;
       text-decoration: none;
       cursor: pointer;
     }
     .pill-btn:active { transform: scale(0.96); }
     .game-badge {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 900;
       color: #fbbf24;
-      text-shadow: 0 2px 6px rgba(0,0,0,0.85);
     }
     .score-pill {
-      background: rgba(0, 0, 0, 0.62);
+      background: rgba(0, 0, 0, 0.65);
       border: 1px solid rgba(255, 255, 255, 0.22);
-      padding: 5px 10px;
+      padding: 4px 9px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 800;
       color: #f1f5f9;
     }
     .score-pill b { color: #fbbf24; }
 
-    .opponents-row {
+    .top-seat-row {
       position: relative;
-      z-index: 10;
+      z-index: 12;
       display: flex;
       justify-content: center;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 8px 10px 0 10px;
-      flex-wrap: wrap;
+      align-items: center;
+      padding: 6px 8px 0 8px;
+      min-height: 54px;
     }
+    .middle-table-row {
+      position: relative;
+      z-index: 12;
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+    }
+    .side-seat-slot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+    }
+
     .bot-box {
-      background: rgba(8, 14, 10, 0.84);
-      border: 1.5px solid rgba(255, 255, 255, 0.2);
-      border-radius: 14px;
-      padding: 6px 11px;
-      min-width: 118px;
+      background: rgba(8, 14, 10, 0.86);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      padding: 5px 9px;
+      min-width: 96px;
+      max-width: 128px;
       text-align: center;
-      transition: all 0.22s ease;
-      box-shadow: 0 6px 16px rgba(0,0,0,0.55);
+      transition: all 0.2s ease;
+      box-shadow: 0 5px 14px rgba(0,0,0,0.55);
     }
     .bot-box.active-turn {
       border-color: #fbbf24;
-      box-shadow: 0 0 18px rgba(251, 191, 36, 0.55);
-      transform: translateY(2px);
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.6);
     }
     .bot-box.waiting-seat {
       border-style: dashed;
@@ -170,81 +185,87 @@
       opacity: 0.9;
     }
     .bot-name {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 900;
       color: #ffffff;
-      margin-bottom: 3px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .bot-meta {
-      font-size: 11px;
+      font-size: 10px;
       color: #cbd5e1;
       display: flex;
       justify-content: center;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
+      margin-top: 2px;
     }
     .mini-backs {
       display: flex;
       justify-content: center;
-      margin-top: 4px;
-      height: 22px;
+      margin-top: 3px;
+      height: 16px;
     }
     .mini-back-card {
-      width: 15px;
-      height: 22px;
-      border-radius: 3px;
+      width: 11px;
+      height: 16px;
+      border-radius: 2.5px;
       background: linear-gradient(135deg, #111827, #000000);
       border: 1px solid #f59e0b;
-      margin-left: -6px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.65);
+      margin-left: -4px;
     }
     .uno-tag {
       background: #ef4444;
       color: #fff;
-      font-size: 10px;
+      font-size: 9px;
       font-weight: 900;
-      padding: 1px 6px;
-      border-radius: 6px;
+      padding: 1px 5px;
+      border-radius: 5px;
     }
 
     .center-arena {
-      position: relative;
-      z-index: 12;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 4px 10px;
+      gap: 6px;
+      min-width: 0;
     }
     .status-strip {
       display: flex;
       align-items: center;
-      gap: 10px;
-      background: rgba(7, 13, 10, 0.88);
+      gap: 7px;
+      background: rgba(7, 13, 10, 0.9);
       border: 1px solid rgba(251, 191, 36, 0.45);
-      padding: 5px 14px;
+      padding: 4px 11px;
       border-radius: 999px;
-      font-size: 12.5px;
+      font-size: 11.5px;
       font-weight: 800;
       color: #fef3c7;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.6);
+      max-width: 100%;
+    }
+    #turnBanner {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .timer-badge {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 2px 9px;
+      gap: 3px;
+      padding: 2px 7px;
       border-radius: 999px;
       background: rgba(16, 185, 129, 0.22);
       border: 1px solid #10b981;
       color: #6ee7b7;
       font-weight: 900;
       font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
     }
     .timer-badge.danger {
       background: rgba(239, 68, 68, 0.28);
@@ -256,27 +277,27 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 24px;
+      gap: 16px;
     }
 
     .uno-card {
-      width: 78px;
-      height: 116px;
-      border-radius: 12px;
+      width: 56px;
+      height: 82px;
+      border-radius: 10px;
       background: #ffffff;
-      padding: 5px;
-      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.72), inset 0 1px 2px rgba(255, 255, 255, 0.9);
+      padding: 4px;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.72), inset 0 1px 2px rgba(255, 255, 255, 0.9);
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, margin 0.16s ease;
       flex-shrink: 0;
     }
     .uno-card-inner {
       width: 100%;
       height: 100%;
-      border-radius: 8px;
+      border-radius: 7px;
       position: relative;
       display: flex;
       align-items: center;
@@ -291,7 +312,6 @@
       background: rgba(255, 255, 255, 0.95);
       border-radius: 50%;
       transform: rotate(-24deg);
-      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.22);
     }
     .c-red .uno-card-inner { background: linear-gradient(145deg, #ef4444, #b91c1c); }
     .c-blue .uno-card-inner { background: linear-gradient(145deg, #3b82f6, #1d4ed8); }
@@ -304,27 +324,26 @@
     .card-center-val {
       position: relative;
       z-index: 2;
-      font-size: 27px;
+      font-size: 19px;
       font-weight: 900;
-      text-shadow: 0 2px 0 rgba(0,0,0,0.22);
     }
     .c-red .card-center-val { color: #dc2626; }
     .c-blue .card-center-val { color: #1d4ed8; }
     .c-green .card-center-val { color: #15803d; }
     .c-yellow .card-center-val { color: #b45309; }
-    .c-wild .card-center-val { color: #111827; font-size: 22px; }
+    .c-wild .card-center-val { color: #111827; font-size: 16px; }
 
     .card-corner {
       position: absolute;
       z-index: 2;
-      font-size: 12px;
+      font-size: 9.5px;
       font-weight: 900;
       color: #ffffff;
-      text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+      text-shadow: 0 1px 2px rgba(0,0,0,0.85);
       line-height: 1;
     }
-    .card-corner.tl { top: 5px; left: 6px; }
-    .card-corner.br { bottom: 5px; right: 6px; transform: rotate(180deg); }
+    .card-corner.tl { top: 4px; left: 5px; }
+    .card-corner.br { bottom: 4px; right: 5px; transform: rotate(180deg); }
 
     .deck-pile {
       cursor: pointer;
@@ -333,12 +352,12 @@
     .deck-pile .uno-card-inner { background: radial-gradient(circle, #1f2937 0%, #090d16 100%); }
     .deck-pile .uno-card-inner::before {
       background: linear-gradient(135deg, #dc2626, #991b1b);
-      border: 2px solid #fbbf24;
+      border: 1.5px solid #fbbf24;
     }
     .deck-label {
       position: relative;
       z-index: 2;
-      font-size: 16px;
+      font-size: 13px;
       font-weight: 900;
       color: #fbbf24;
       transform: rotate(-18deg);
@@ -346,12 +365,12 @@
     }
     .deck-count {
       position: absolute;
-      bottom: -20px;
-      font-size: 11px;
+      bottom: -17px;
+      font-size: 10px;
       font-weight: 800;
       color: #ffffff;
-      background: rgba(0,0,0,0.72);
-      padding: 2px 8px;
+      background: rgba(0,0,0,0.75);
+      padding: 1.5px 7px;
       border-radius: 999px;
       white-space: nowrap;
     }
@@ -359,54 +378,56 @@
     .active-color-ring {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 12px;
+      gap: 5px;
+      font-size: 11px;
       font-weight: 800;
-      background: rgba(0, 0, 0, 0.72);
-      padding: 4px 12px;
+      background: rgba(0, 0, 0, 0.75);
+      padding: 3px 10px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.25);
+      margin-top: 8px;
     }
     .color-dot {
-      width: 14px;
-      height: 14px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
-      border: 2px solid #fff;
+      border: 1.5px solid #fff;
     }
 
     .player-zone {
       position: relative;
       z-index: 15;
-      padding: 6px 10px 12px 10px;
-      background: linear-gradient(to top, rgba(7, 13, 10, 0.92), rgba(7, 13, 10, 0.35), transparent);
+      width: 100%;
+      padding: 4px 8px 10px 8px;
+      background: linear-gradient(to top, rgba(7, 13, 10, 0.94), rgba(7, 13, 10, 0.42), transparent);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 5px;
     }
     .player-controls {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 7px;
       flex-wrap: wrap;
     }
     .player-tag {
-      font-size: 13px;
+      font-size: 11.5px;
       font-weight: 900;
       color: #fbbf24;
-      background: rgba(0,0,0,0.68);
-      padding: 5px 12px;
+      background: rgba(0,0,0,0.72);
+      padding: 4px 10px;
       border-radius: 999px;
       border: 1px solid rgba(251, 191, 36, 0.45);
     }
     .uno-shout-btn {
       background: linear-gradient(135deg, #ef4444, #b91c1c);
       color: #ffffff;
-      border: 2px solid #fde047;
+      border: 1.5px solid #fde047;
       border-radius: 999px;
-      padding: 6px 16px;
-      font-size: 13px;
+      padding: 5px 13px;
+      font-size: 11.5px;
       font-weight: 900;
       cursor: pointer;
     }
@@ -419,123 +440,143 @@
       color: #090d16;
       border: none;
       border-radius: 999px;
-      padding: 6px 14px;
-      font-size: 12.5px;
+      padding: 5px 12px;
+      font-size: 11.5px;
       font-weight: 900;
       cursor: pointer;
     }
 
     .hand-scroll {
       width: 100%;
-      max-width: 980px;
+      max-width: 100%;
       overflow-x: auto;
       overflow-y: visible;
-      padding: 14px 12px 4px 12px;
+      padding: 12px 10px 4px 10px;
       display: flex;
       justify-content: center;
       align-items: flex-end;
-      gap: 6px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .hand-scroll::-webkit-scrollbar { display: none; }
+    .hand-strip {
+      display: inline-flex;
+      justify-content: center;
+      align-items: flex-end;
+      margin: 0 auto;
+    }
+    .hand-card-wrap {
+      display: inline-flex;
+      align-items: flex-end;
+      transition: margin 0.15s ease;
     }
     .hand-scroll .uno-card { cursor: pointer; }
     .hand-scroll .uno-card.playable {
-      transform: translateY(-10px);
-      box-shadow: 0 12px 24px rgba(251, 191, 36, 0.5), 0 0 0 2.5px #fbbf24;
+      transform: translateY(-7px);
+      box-shadow: 0 10px 20px rgba(251, 191, 36, 0.5), 0 0 0 2px #fbbf24;
     }
-    .hand-scroll .uno-card.playable:hover { transform: translateY(-18px) scale(1.05); }
-    .hand-scroll .uno-card.dimmed { opacity: 0.62; }
+    .hand-scroll .uno-card.playable:hover { transform: translateY(-13px) scale(1.04); z-index: 5; }
+    .hand-scroll .uno-card.dimmed { opacity: 0.65; }
+
+    @media (orientation: landscape) and (max-height: 520px) {
+      .table-frame { padding: 4px; }
+      .top-bar { padding: 4px 10px; }
+      .pill-btn, .score-pill { padding: 3px 8px; font-size: 10.5px; }
+      .uno-card { width: 44px; height: 66px; padding: 3px; }
+      .card-center-val { font-size: 15px; }
+      .card-corner { font-size: 8px; }
+      .bot-box { padding: 3px 7px; min-width: 82px; }
+      .bot-name { font-size: 10px; }
+      .bot-meta { font-size: 9px; }
+      .player-zone { padding: 2px 6px 6px 6px; gap: 3px; }
+      .hand-scroll { padding: 8px 6px 2px 6px; }
+      .kurdistan-center-medallion { width: min(170px, 28vw); }
+    }
 
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(5, 9, 7, 0.85);
+      background: rgba(5, 9, 7, 0.86);
       backdrop-filter: blur(6px);
       display: flex;
       align-items: center;
       justify-content: center;
       z-index: 50;
-      padding: 18px;
+      padding: 16px;
     }
     .modal-backdrop.hidden { display: none; }
     .modal-box {
       background: linear-gradient(160deg, #16241d, #0c1410);
       border: 2px solid #f59e0b;
-      border-radius: 22px;
-      padding: 24px;
-      max-width: 430px;
+      border-radius: 20px;
+      padding: 22px;
+      max-width: 420px;
       width: 100%;
       text-align: center;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
     }
     .modal-box h2 {
-      font-size: 21px;
+      font-size: 20px;
       font-weight: 900;
       color: #fbbf24;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .modal-box p {
-      font-size: 13.5px;
+      font-size: 13px;
       color: #cbd5e1;
-      line-height: 1.65;
+      line-height: 1.6;
       margin-bottom: 14px;
     }
     .name-input-box {
       width: 100%;
       background: rgba(255, 255, 255, 0.08);
       border: 1.5px solid rgba(251, 191, 36, 0.55);
-      border-radius: 14px;
-      padding: 12px 14px;
+      border-radius: 13px;
+      padding: 11px 12px;
       color: #ffffff;
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: 800;
       text-align: center;
       outline: none;
-      margin-bottom: 14px;
-    }
-    .name-input-box::placeholder {
-      color: #94a3b8;
-      font-weight: 600;
-    }
-    .name-input-box:focus {
-      border-color: #fbbf24;
-      box-shadow: 0 0 14px rgba(251, 191, 36, 0.28);
+      margin-bottom: 12px;
     }
     .wait-counter-big {
-      font-size: 34px;
+      font-size: 30px;
       font-weight: 900;
       color: #6ee7b7;
       background: rgba(16, 185, 129, 0.14);
       border: 1px solid rgba(16, 185, 129, 0.45);
       display: inline-block;
-      padding: 6px 20px;
-      border-radius: 16px;
-      margin-bottom: 14px;
+      padding: 5px 18px;
+      border-radius: 14px;
+      margin-bottom: 12px;
       font-variant-numeric: tabular-nums;
     }
     .seats-preview {
       display: flex;
       justify-content: center;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     .seat-chip {
       background: rgba(255, 255, 255, 0.07);
       border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 10px;
-      padding: 6px 10px;
-      font-size: 12px;
+      padding: 5px 9px;
+      font-size: 11.5px;
       font-weight: 800;
     }
     .color-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
+      gap: 10px;
     }
     .color-choice {
       border: 2px solid rgba(255,255,255,0.45);
-      border-radius: 14px;
-      padding: 14px;
-      font-size: 16px;
+      border-radius: 13px;
+      padding: 12px;
+      font-size: 15px;
       font-weight: 900;
       color: #fff;
       cursor: pointer;
@@ -543,16 +584,16 @@
     .mode-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 10px;
+      gap: 9px;
     }
     .primary-btn {
       width: 100%;
       background: linear-gradient(135deg, #f59e0b, #d97706);
       color: #090d16;
       border: none;
-      border-radius: 14px;
-      padding: 13px;
-      font-size: 15px;
+      border-radius: 13px;
+      padding: 12px;
+      font-size: 14.5px;
       font-weight: 900;
       cursor: pointer;
     }
@@ -561,17 +602,11 @@
       background: rgba(255,255,255,0.08);
       color: #fde68a;
       border: 1px solid rgba(245, 158, 11, 0.45);
-      border-radius: 14px;
-      padding: 12px;
-      font-size: 14px;
+      border-radius: 13px;
+      padding: 11px;
+      font-size: 13.5px;
       font-weight: 800;
       cursor: pointer;
-    }
-
-    @media (max-width: 600px) {
-      .uno-card { width: 64px; height: 96px; }
-      .card-center-val { font-size: 22px; }
-      .hand-scroll { justify-content: flex-start; }
     }
   </style>
 </head>
@@ -621,37 +656,43 @@
         </div>
         <div class="top-right">
           <button type="button" class="pill-btn" id="micToggleBtn">🎙️ مایک: داخراو</button>
-          <span class="score-pill" id="voiceStatusBadge" style="display:none;">🔊 کەسێک قسە دەکات</span>
-          <div class="score-pill">خاڵی تۆ: <b id="playerTotalScore">0</b> / 250</div>
+          <span class="score-pill" id="voiceStatusBadge" style="display:none;">🔊 دەنگ چالاکە</span>
+          <div class="score-pill">گەڕی تۆ: <b id="playerRoundsWon">0</b> / 5</div>
           <button type="button" class="pill-btn" id="newSetupBtn">ژووری نوێ</button>
         </div>
       </div>
 
-      <div class="opponents-row" id="opponentsRow"></div>
+      <div class="top-seat-row" id="topSeatSlot"></div>
 
-      <div class="center-arena">
-        <div class="status-strip">
-          <span id="dirIcon">↻</span>
-          <span id="turnBanner">چاوەڕوانی یاریزان...</span>
-          <span class="timer-badge" id="turnTimer">⏱ 30s</span>
-        </div>
+      <div class="middle-table-row">
+        <div class="side-seat-slot" id="leftSeatSlot"></div>
 
-        <div class="piles-row">
-          <div class="uno-card deck-pile" id="deckPile" title="کارت ڕابکێشە">
-            <div class="uno-card-inner">
-              <span class="deck-label">UNO</span>
-            </div>
-            <span class="deck-count" id="deckCount">کۆگا: 108</span>
+        <div class="center-arena">
+          <div class="status-strip">
+            <span id="dirIcon">↻</span>
+            <span id="turnBanner">چاوەڕوانی یاریزان...</span>
+            <span class="timer-badge" id="turnTimer">⏱ 30s</span>
           </div>
 
-          <div id="discardSlot"></div>
+          <div class="piles-row">
+            <div class="uno-card deck-pile" id="deckPile" title="کارت ڕابکێشە">
+              <div class="uno-card-inner">
+                <span class="deck-label">UNO</span>
+              </div>
+              <span class="deck-count" id="deckCount">کۆگا: 108</span>
+            </div>
+
+            <div id="discardSlot"></div>
+          </div>
+
+          <div class="active-color-ring">
+            <span>ڕەنگی چالاک:</span>
+            <span class="color-dot" id="activeColorDot"></span>
+            <span id="activeColorName">-</span>
+          </div>
         </div>
 
-        <div class="active-color-ring">
-          <span>ڕەنگی چالاک:</span>
-          <span class="color-dot" id="activeColorDot"></span>
-          <span id="activeColorName">-</span>
-        </div>
+        <div class="side-seat-slot" id="rightSeatSlot"></div>
       </div>
 
       <div class="player-zone">
@@ -665,21 +706,20 @@
     </div>
   </div>
 
-  <!-- نووسینی ناو و هەڵبژاردنی ژمارەی یاریزانان -->
   <div class="modal-backdrop" id="startModal">
     <div class="modal-box">
       <h2>مێزی ئۆنۆی کوردی</h2>
-      <p>ناوی خۆت بنووسە و ژمارەی یاریزانان هەڵبژێرە؛ ئەگەر تا ٣٠ چرکە یاریزان نەبێت، ڕۆبۆت دێتە ناو یاری.</p>
+      <p>ناوی خۆت بنووسە و ژمارەی یاریزانان هەڵبژێرە؛ یەکەم کەس بگاتە ٥ گەڕ، یارییەکە دەباتەوە.</p>
       <input
         type="text"
         id="playerNameInput"
         class="name-input-box"
         maxlength="20"
-        placeholder="ناوی خۆت بنووسە (بۆ نموونە: ئاراس)"
+        placeholder="ناوی خۆت بنووسە"
       />
       <div class="mode-grid">
         <button type="button" class="primary-btn" onclick="openWaitingRoom(2)">٢ نەفەری (چاوەڕوانی ٣٠ چرکە)</button>
-        <button type="button" class="secondary-btn" onclick="openWaitingRoom(4)">٤ نەفەری (چاوەڕوانی ٣٠ چرکە)</button>
+        <button type="button" class="secondary-btn" onclick="openWaitingRoom(4)">٤ نەفەری — بەرامبەر و چەپ و ڕاست</button>
       </div>
     </div>
   </div>
@@ -717,6 +757,7 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
+    const TARGET_ROUNDS = 5;
     const COLORS = ['red', 'blue', 'green', 'yellow'];
     const COLOR_NAMES = { red: 'سوور', blue: 'شین', green: 'سەوز', yellow: 'زەرد' };
     const COLOR_HEX = { red: '#ef4444', blue: '#3b82f6', green: '#22c55e', yellow: '#facc15' };
@@ -754,7 +795,9 @@
     let pendingWildCard = null;
     let gameActive = false;
 
-    const opponentsRow = document.getElementById('opponentsRow');
+    const topSeatSlot = document.getElementById('topSeatSlot');
+    const leftSeatSlot = document.getElementById('leftSeatSlot');
+    const rightSeatSlot = document.getElementById('rightSeatSlot');
     const playerHandEl = document.getElementById('playerHand');
     const discardSlotEl = document.getElementById('discardSlot');
     const deckCountEl = document.getElementById('deckCount');
@@ -764,7 +807,7 @@
     const activeColorDotEl = document.getElementById('activeColorDot');
     const activeColorNameEl = document.getElementById('activeColorName');
     const playerLabelEl = document.getElementById('playerLabel');
-    const playerTotalScoreEl = document.getElementById('playerTotalScore');
+    const playerRoundsWonEl = document.getElementById('playerRoundsWon');
     const unoBtn = document.getElementById('unoBtn');
     const playerNameInput = document.getElementById('playerNameInput');
 
@@ -799,15 +842,15 @@
       document.getElementById('waitCountdown').textContent = `${waitSeconds}s`;
 
       const seatsPreview = document.getElementById('seatsPreview');
-      let chips = `<span class="seat-chip">✅ ${humanName} (ئامادە)</span>`;
+      let chips = `<span class="seat-chip">✅ ${humanName}</span>`;
       for (let i = 1; i < targetSeatCount; i++) {
-        chips += `<span class="seat-chip">⏳ چاوەڕوانی یاریزان #${i + 1}</span>`;
+        chips += `<span class="seat-chip">⏳ چاوەڕوان #${i + 1}</span>`;
       }
       seatsPreview.innerHTML = chips;
 
-      players = [{ id: 0, name: humanName, isBot: false, hand: [], score: 0, saidUno: false }];
+      players = [{ id: 0, name: humanName, isBot: false, hand: [], roundsWon: 0, saidUno: false }];
       for (let i = 1; i < targetSeatCount; i++) {
-        players.push({ id: i, name: 'چاوەڕوان...', isBot: true, waiting: true, hand: [], score: 0, saidUno: false });
+        players.push({ id: i, name: 'چاوەڕوان...', isBot: true, waiting: true, hand: [], roundsWon: 0, saidUno: false });
       }
       renderAll();
 
@@ -823,7 +866,7 @@
     function fillBotsAndStartNow() {
       clearAllTimers();
       document.getElementById('waitingModal').classList.add('hidden');
-      players = [{ id: 0, name: humanName, isBot: false, hand: [], score: 0, saidUno: false }];
+      players = [{ id: 0, name: humanName, isBot: false, hand: [], roundsWon: 0, saidUno: false }];
       for (let i = 1; i < targetSeatCount; i++) {
         players.push({
           id: i,
@@ -831,7 +874,7 @@
           isBot: true,
           waiting: false,
           hand: [],
-          score: 0,
+          roundsWon: 0,
           saidUno: false
         });
       }
@@ -946,7 +989,7 @@
       const activePlayer = players[currentPlayerIdx];
       turnBannerEl.textContent = activePlayer.isBot
         ? 'نۆرەی ڕۆبۆتە...'
-        : `نۆرەی ${activePlayer.name}ـە! کارتێک دابنێ یان ڕابکێشە`;
+        : `نۆرەی ${activePlayer.name}ـە!`;
 
       timerInterval = setInterval(() => {
         turnSeconds -= 1;
@@ -995,7 +1038,7 @@
           const p2 = drawFromDeck();
           if (p1) player.hand.push(p1);
           if (p2) player.hand.push(p2);
-          turnBannerEl.textContent = `سزا! ${player.name} هاواری UNOـی نەکرد (+2 کارت)`;
+          turnBannerEl.textContent = `سزا! ${player.name} UNOـی نەوت (+2)`;
           playTone(210, 'sawtooth', 0.22, 0.1);
         }
       } else {
@@ -1066,7 +1109,7 @@
       }
       if (!autoTimeout && drawn && isPlayable(drawn)) {
         renderAll();
-        turnBannerEl.textContent = 'کارتێکی گونجاوت ڕاکێشا! دەتوانیت داینێیت';
+        turnBannerEl.textContent = 'کارتێکی گونجاوت ڕاکێشا!';
         return;
       }
       currentPlayerIdx = nextIndex(1);
@@ -1118,30 +1161,24 @@
       clearAllTimers();
       playTone(680, 'triangle', 0.25, 0.12);
 
-      let gained = 0;
-      for (const p of players) {
-        if (p.id !== winner.id) {
-          for (const c of p.hand) gained += c.points;
-        }
-      }
-      winner.score += gained;
+      winner.roundsWon = (winner.roundsWon || 0) + 1;
       renderAll();
 
       const roundTitle = document.getElementById('roundTitle');
       const roundDesc = document.getElementById('roundDesc');
       const nextRoundBtn = document.getElementById('nextRoundBtn');
 
-      if (winner.score >= 250) {
+      if (winner.roundsWon >= TARGET_ROUNDS) {
         roundTitle.textContent = `🏆 ${winner.name} یارییەکەی بردەوە!`;
-        roundDesc.textContent = `کۆی خاڵەکان گەیشتە ${winner.score} خاڵ (ئامانجی ٢٥٠ خاڵ).`;
+        roundDesc.textContent = `گەیشتە ${winner.roundsWon} گەڕی بردراوە لە کۆی ${TARGET_ROUNDS} گەڕ.`;
         nextRoundBtn.textContent = 'ژووری نوێ';
         nextRoundBtn.onclick = () => {
           document.getElementById('roundModal').classList.add('hidden');
           document.getElementById('startModal').classList.remove('hidden');
         };
       } else {
-        roundTitle.textContent = `🎉 ${winner.name} ئەم گەڕەی بردەوە (+${gained} خاڵ)`;
-        roundDesc.textContent = players.map(p => `${p.name}: ${p.score} خاڵ`).join('  |  ');
+        roundTitle.textContent = `🎉 ${winner.name} ئەم گەڕەی بردەوە (${winner.roundsWon}/${TARGET_ROUNDS})`;
+        roundDesc.textContent = players.map(p => `${p.name}: ${p.roundsWon} گەڕ`).join('  |  ');
         nextRoundBtn.textContent = 'گەڕی داهاتوو';
         nextRoundBtn.onclick = startRound;
       }
@@ -1149,27 +1186,42 @@
       document.getElementById('roundModal').classList.remove('hidden');
     }
 
-    function renderAll() {
-      opponentsRow.innerHTML = players.slice(1).map(bot => {
-        const isTurn = gameActive && players[currentPlayerIdx] && players[currentPlayerIdx].id === bot.id;
-        const backs = Array.from({ length: Math.min(bot.hand.length, 10) })
-          .map(() => '<span class="mini-back-card"></span>')
-          .join('');
-        return `
-          <div class="bot-box ${isTurn ? 'active-turn' : ''} ${bot.waiting ? 'waiting-seat' : ''}">
-            <div class="bot-name">
-              <span>${bot.waiting ? '⏳' : '🤖'} ${bot.name}</span>
-              ${!bot.waiting && bot.hand.length === 1 ? '<span class="uno-tag">UNO</span>' : ''}
-            </div>
-            <div class="bot-meta">
-              <span>کارت: <b>${bot.hand.length}</b></span>
-              <span>•</span>
-              <span>خاڵ: <b>${bot.score}</b></span>
-            </div>
-            <div class="mini-backs">${backs}</div>
+    function renderBotCard(bot) {
+      if (!bot) return '';
+      const isTurn = gameActive && players[currentPlayerIdx] && players[currentPlayerIdx].id === bot.id;
+      const backs = Array.from({ length: Math.min(bot.hand.length, 7) })
+        .map(() => '<span class="mini-back-card"></span>')
+        .join('');
+      return `
+        <div class="bot-box ${isTurn ? 'active-turn' : ''} ${bot.waiting ? 'waiting-seat' : ''}">
+          <div class="bot-name">
+            <span>${bot.waiting ? '⏳' : '🤖'} ${bot.name}</span>
+            ${!bot.waiting && bot.hand.length === 1 ? '<span class="uno-tag">UNO</span>' : ''}
           </div>
-        `;
-      }).join('');
+          <div class="bot-meta">
+            <span>کارت: <b>${bot.hand.length}</b></span>
+            <span>•</span>
+            <span>گەڕ: <b>${bot.roundsWon}</b>/${TARGET_ROUNDS}</span>
+          </div>
+          <div class="mini-backs">${backs}</div>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      if (players.length === 2) {
+        topSeatSlot.innerHTML = renderBotCard(players[1]);
+        leftSeatSlot.innerHTML = '';
+        rightSeatSlot.innerHTML = '';
+      } else if (players.length >= 4) {
+        leftSeatSlot.innerHTML = renderBotCard(players[1]);
+        topSeatSlot.innerHTML = renderBotCard(players[2]);
+        rightSeatSlot.innerHTML = renderBotCard(players[3]);
+      } else {
+        topSeatSlot.innerHTML = '';
+        leftSeatSlot.innerHTML = '';
+        rightSeatSlot.innerHTML = '';
+      }
 
       const topCard = discardPile[discardPile.length - 1];
       discardSlotEl.innerHTML = topCard ? renderCardHTML(topCard) : '';
@@ -1181,7 +1233,7 @@
 
       const me = players[0];
       if (!me) return;
-      playerTotalScoreEl.textContent = me.score;
+      playerRoundsWonEl.textContent = me.roundsWon || 0;
       playerLabelEl.textContent = `${me.name} (${me.hand.length} کارت)`;
 
       if (me.saidUno) {
@@ -1193,11 +1245,17 @@
       }
 
       const myTurn = gameActive && currentPlayerIdx === 0;
-      playerHandEl.innerHTML = me.hand.map((card, idx) => {
-        const canPlay = myTurn && isPlayable(card);
-        const cls = myTurn ? (canPlay ? 'playable' : 'dimmed') : '';
-        return `<div onclick="handleHumanCardClick(${idx})">${renderCardHTML(card, cls)}</div>`;
-      }).join('');
+      const count = me.hand.length;
+      const overlapPx = count > 10 ? Math.min(28, (count - 10) * 2.2) : 0;
+
+      playerHandEl.innerHTML = `<div class="hand-strip">${
+        me.hand.map((card, idx) => {
+          const canPlay = myTurn && isPlayable(card);
+          const cls = myTurn ? (canPlay ? 'playable' : 'dimmed') : '';
+          const marginLeft = idx > 0 ? `-${overlapPx}px` : '0px';
+          return `<div class="hand-card-wrap" style="margin-left:${marginLeft};" onclick="handleHumanCardClick(${idx})">${renderCardHTML(card, cls)}</div>`;
+        }).join('')
+      }</div>`;
     }
 
     document.getElementById('deckPile').addEventListener('click', () => handlePlayerDraw(false));
@@ -1288,7 +1346,7 @@
         }
         audioEl.srcObject = event.streams[0];
         voiceStatusBadge.style.display = 'inline-flex';
-        voiceStatusBadge.textContent = '🔊 دەنگی یاریزان چالاکە';
+        voiceStatusBadge.textContent = '🔊 دەنگ چالاکە';
       };
       peerConnections[peerId] = pc;
       return pc;
