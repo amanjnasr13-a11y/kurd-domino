@@ -1388,8 +1388,71 @@ io.on('connection', (socket) => {
     }
   });
 
+  // ==========================================
+  // --- بەشی یاریی ئۆنۆی کوردی + مایک (UNO) ---
+  // ==========================================
+  socket.on('uno_join_room', ({ name, mode, roomType, customCode }) => {
+    const selectedMode = (mode === 2) ? 2 : 4;
+    const finalName = (name && name.trim()) ? name.trim() : 'یاریزان';
+    const isPrivate = (roomType === 'private');
+    const roomCode = (isPrivate && customCode)
+      ? 'UNO-' + customCode.trim().toUpperCase()
+      : 'UNO-PUBLIC-' + selectedMode;
+
+    socket.join(roomCode);
+    socket.unoRoom = roomCode;
+    socket.unoName = finalName;
+    socket.unoMode = selectedMode;
+
+    const roomSockets = io.sockets.adapter.rooms.get(roomCode);
+    const currentCount = roomSockets ? roomSockets.size : 1;
+
+    io.to(roomCode).emit('uno_waiting_status', {
+      roomId: roomCode,
+      currentCount: currentCount,
+      maxPlayers: selectedMode,
+      secondsLeft: 30
+    });
+  });
+
+  socket.on('uno-voice-join', ({ room }) => {
+    const targetRoom = room || socket.unoRoom;
+    if (!targetRoom) return;
+    socket.join(targetRoom);
+    socket.data.unoVoiceRoom = targetRoom;
+
+    const roomSockets = io.sockets.adapter.rooms.get(targetRoom);
+    const peers = roomSockets
+      ? Array.from(roomSockets).filter((id) => id !== socket.id)
+      : [];
+
+    socket.emit('uno-voice-peers', peers);
+  });
+
+  socket.on('uno-webrtc-offer', ({ room, to, offer }) => {
+    if (to) {
+      io.to(to).emit('uno-webrtc-offer', { from: socket.id, offer });
+    }
+  });
+
+  socket.on('uno-webrtc-answer', ({ room, to, answer }) => {
+    if (to) {
+      io.to(to).emit('uno-webrtc-answer', { from: socket.id, answer });
+    }
+  });
+
+  socket.on('uno-webrtc-ice', ({ room, to, candidate }) => {
+    if (to) {
+      io.to(to).emit('uno-webrtc-ice', { from: socket.id, candidate });
+    }
+  });
+
   socket.on('disconnect', () => {
     // یاریزانەکە ناکاتە بۆت بە هەمیشەیی مەگەر ٣ نۆرە لەسەر یەک بفەوتێنێت
+    const uRoom = socket.data.unoVoiceRoom || socket.unoRoom;
+    if (uRoom) {
+      socket.to(uRoom).emit('uno-voice-leave', socket.id);
+    }
   });
 });
 
