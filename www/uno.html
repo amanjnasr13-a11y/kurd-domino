@@ -478,6 +478,27 @@
       line-height: 1.65;
       margin-bottom: 14px;
     }
+    .name-input-box {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(251, 191, 36, 0.55);
+      border-radius: 14px;
+      padding: 12px 14px;
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 800;
+      text-align: center;
+      outline: none;
+      margin-bottom: 14px;
+    }
+    .name-input-box::placeholder {
+      color: #94a3b8;
+      font-weight: 600;
+    }
+    .name-input-box:focus {
+      border-color: #fbbf24;
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.28);
+    }
     .wait-counter-big {
       font-size: 34px;
       font-weight: 900;
@@ -644,10 +665,18 @@
     </div>
   </div>
 
+  <!-- نووسینی ناو و هەڵبژاردنی ژمارەی یاریزانان -->
   <div class="modal-backdrop" id="startModal">
     <div class="modal-box">
       <h2>مێزی ئۆنۆی کوردی</h2>
-      <p>چاوەڕوانی یاریزان دەکرێت بۆ ماوەی ٣٠ چرکە؛ ئەگەر یاریزان نەبێت، ڕۆبۆت دێتە ناو یارییەکە.</p>
+      <p>ناوی خۆت بنووسە و ژمارەی یاریزانان هەڵبژێرە؛ ئەگەر تا ٣٠ چرکە یاریزان نەبێت، ڕۆبۆت دێتە ناو یاری.</p>
+      <input
+        type="text"
+        id="playerNameInput"
+        class="name-input-box"
+        maxlength="20"
+        placeholder="ناوی خۆت بنووسە (بۆ نموونە: ئاراس)"
+      />
       <div class="mode-grid">
         <button type="button" class="primary-btn" onclick="openWaitingRoom(2)">٢ نەفەری (چاوەڕوانی ٣٠ چرکە)</button>
         <button type="button" class="secondary-btn" onclick="openWaitingRoom(4)">٤ نەفەری (چاوەڕوانی ٣٠ چرکە)</button>
@@ -691,7 +720,6 @@
     const COLORS = ['red', 'blue', 'green', 'yellow'];
     const COLOR_NAMES = { red: 'سوور', blue: 'شین', green: 'سەوز', yellow: 'زەرد' };
     const COLOR_HEX = { red: '#ef4444', blue: '#3b82f6', green: '#22c55e', yellow: '#facc15' };
-    const BOT_POOL = ['ڕۆبۆت کاوە', 'ڕۆبۆت شێرکۆ', 'ڕۆبۆت ئاراس'];
 
     let audioCtx = null;
     function playTone(freq, type = 'sine', duration = 0.09, gainVal = 0.08) {
@@ -710,6 +738,7 @@
       } catch (_) {}
     }
 
+    let humanName = 'یاریزان';
     let targetSeatCount = 2;
     let waitSeconds = 30;
     let waitInterval = null;
@@ -737,6 +766,19 @@
     const playerLabelEl = document.getElementById('playerLabel');
     const playerTotalScoreEl = document.getElementById('playerTotalScore');
     const unoBtn = document.getElementById('unoBtn');
+    const playerNameInput = document.getElementById('playerNameInput');
+
+    const savedName = localStorage.getItem('kurdai_uno_player_name');
+    if (savedName && playerNameInput) {
+      playerNameInput.value = savedName;
+    }
+
+    function getEnteredPlayerName() {
+      const val = (playerNameInput ? playerNameInput.value : '').trim();
+      const finalName = val || 'یاریزان';
+      localStorage.setItem('kurdai_uno_player_name', finalName);
+      return finalName;
+    }
 
     function clearAllTimers() {
       if (waitInterval) clearInterval(waitInterval);
@@ -749,6 +791,7 @@
 
     function openWaitingRoom(numSeats) {
       clearAllTimers();
+      humanName = getEnteredPlayerName();
       targetSeatCount = numSeats;
       waitSeconds = 30;
       document.getElementById('startModal').classList.add('hidden');
@@ -756,13 +799,13 @@
       document.getElementById('waitCountdown').textContent = `${waitSeconds}s`;
 
       const seatsPreview = document.getElementById('seatsPreview');
-      let chips = `<span class="seat-chip">✅ تۆ (ئامادە)</span>`;
+      let chips = `<span class="seat-chip">✅ ${humanName} (ئامادە)</span>`;
       for (let i = 1; i < targetSeatCount; i++) {
         chips += `<span class="seat-chip">⏳ چاوەڕوانی یاریزان #${i + 1}</span>`;
       }
       seatsPreview.innerHTML = chips;
 
-      players = [{ id: 0, name: 'تۆ', isBot: false, hand: [], score: 0, saidUno: false }];
+      players = [{ id: 0, name: humanName, isBot: false, hand: [], score: 0, saidUno: false }];
       for (let i = 1; i < targetSeatCount; i++) {
         players.push({ id: i, name: 'چاوەڕوان...', isBot: true, waiting: true, hand: [], score: 0, saidUno: false });
       }
@@ -780,11 +823,11 @@
     function fillBotsAndStartNow() {
       clearAllTimers();
       document.getElementById('waitingModal').classList.add('hidden');
-      players = [{ id: 0, name: 'تۆ', isBot: false, hand: [], score: 0, saidUno: false }];
+      players = [{ id: 0, name: humanName, isBot: false, hand: [], score: 0, saidUno: false }];
       for (let i = 1; i < targetSeatCount; i++) {
         players.push({
           id: i,
-          name: BOT_POOL[i - 1] || `ڕۆبۆت ${i}`,
+          name: 'ڕۆبۆت',
           isBot: true,
           waiting: false,
           hand: [],
@@ -902,8 +945,8 @@
 
       const activePlayer = players[currentPlayerIdx];
       turnBannerEl.textContent = activePlayer.isBot
-        ? `نۆرەی ${activePlayer.name}ـە...`
-        : 'نۆرەی تۆیە! کارتێک دابنێ یان ڕابکێشە';
+        ? 'نۆرەی ڕۆبۆتە...'
+        : `نۆرەی ${activePlayer.name}ـە! کارتێک دابنێ یان ڕابکێشە`;
 
       timerInterval = setInterval(() => {
         turnSeconds -= 1;
@@ -1139,7 +1182,7 @@
       const me = players[0];
       if (!me) return;
       playerTotalScoreEl.textContent = me.score;
-      playerLabelEl.textContent = `تۆ (${me.hand.length} کارت)`;
+      playerLabelEl.textContent = `${me.name} (${me.hand.length} کارت)`;
 
       if (me.saidUno) {
         unoBtn.classList.add('called');
