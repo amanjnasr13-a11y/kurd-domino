@@ -63,7 +63,7 @@ app.get('/admin', (req, res) => {
 });
 
 // ==========================================
-// --- بەشی زیرەکی دەستکرد (Google Gemini AI) ---
+// --- بەشی زیرەکی دەستکرد (Google Gemini AI + OpenRouter Fallback) ---
 // ==========================================
 function parseBase64Image(dataUrl) {
   if (!dataUrl) return null;
@@ -74,8 +74,22 @@ function parseBase64Image(dataUrl) {
   return { mimeType: 'image/jpeg', data: dataUrl };
 }
 
+function cleanAiOutput(text) {
+  return String(text || '')
+    .replace(/\$\$/g, '')
+    .replace(/\$/g, '')
+    .replace(/\*\*/g, '')
+    .replace(/\\times/g, '×')
+    .replace(/\\div/g, '÷')
+    .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '($1 ÷ $2)')
+    .replace(/\[([^\]]+)\]\(https?:\/\/[^\)]+\)/g, '$1')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/\[[^\]]+\.(com|org|net|io|co|iq)\]/gi, '')
+    .trim();
+}
+
 async function callGemini(apiKey, systemInstruction, contents, useGoogleSearch = false) {
-  const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
+  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
   let lastError = null;
 
   for (const model of models) {
@@ -84,21 +98,14 @@ async function callGemini(apiKey, systemInstruction, contents, useGoogleSearch =
       const bodyData = {
         contents: contents,
         generationConfig: {
-          temperature: 0.4,
+          temperature: 0.3,
           maxOutputTokens: 8192
-        }
+        },
+        systemInstruction: { parts: [{ text: systemInstruction }] }
       };
 
-      if (!model.includes('gemma')) {
-        bodyData.systemInstruction = { parts: [{ text: systemInstruction }] };
-        if (useGoogleSearch) {
-          bodyData.tools = [{ googleSearch: {} }];
-        }
-      } else {
-        bodyData.contents = [
-          { role: 'user', parts: [{ text: `ڕێنمایی سیستەم:\n${systemInstruction}\n\n` }] },
-          ...contents
-        ];
+      if (useGoogleSearch) {
+        bodyData.tools = [{ googleSearch: {} }];
       }
 
       const response = await fetch(url, {
@@ -113,29 +120,41 @@ async function callGemini(apiKey, systemInstruction, contents, useGoogleSearch =
       }
 
       const parts = data.candidates?.[0]?.content?.parts || [];
-      const answer = parts.map(p => p.text || '').join('').trim();
+      const answer = cleanAiOutput(parts.map(p => p.text || '').join(''));
       if (!answer) {
         throw new Error('وەڵامەکە بە بەتاڵی گەڕایەوە.');
       }
       return answer;
     } catch (err) {
-      console.error(`❌ هەڵە لە مۆدێلی ${model}:`, err.message);
       lastError = err;
     }
   }
 
   const openRouterKey = process.env.OPENROUTER_API_KEY;
   if (openRouterKey) {
-    const orModels = [
-      'google/gemini-2.0-flash-exp:free',
-      'meta-llama/llama-3.3-70b-instruct:free',
-      'qwen/qwen-2.5-72b-instruct:free',
-      'openrouter/free'
-    ];
+    const orModels = ['openrouter/free', 'google/gemini-2.5-flash', 'qwen/qwen-2.5-72b-instruct'];
     const orMessages = [{ role: 'system', content: systemInstruction }];
+
     for (const c of contents) {
-      const txt = c.parts?.map(p => p.text || '').join(' ').trim();
-      if (txt) orMessages.push({ role: c.role === 'model' ? 'assistant' : 'user', content: txt });
+      const partsArr = [];
+      for (const p of (c.parts || [])) {
+        if (p.text) {
+          partsArr.push({ type: 'text', text: p.text });
+        } else if (p.inlineData && p.inlineData.data) {
+          partsArr.push({
+            type: 'image_url',
+            image_url: {
+              url: `data:${p.inlineData.mimeType || 'image/jpeg'};base64,${p.inlineData.data}`
+            }
+          });
+        }
+      }
+      if (partsArr.length > 0) {
+        orMessages.push({
+          role: c.role === 'model' ? 'assistant' : 'user',
+          content: partsArr.length === 1 && partsArr[0].type === 'text' ? partsArr[0].text : partsArr
+        });
+      }
     }
 
     for (const orModel of orModels) {
@@ -149,11 +168,10 @@ async function callGemini(apiKey, systemInstruction, contents, useGoogleSearch =
           body: JSON.stringify({ model: orModel, messages: orMessages, max_tokens: 4096 })
         });
         const dataOr = await resOr.json();
-        const ansOr = dataOr.choices?.[0]?.message?.content;
+        const ansOr = cleanAiOutput(dataOr.choices?.[0]?.message?.content);
         if (resOr.ok && ansOr) return ansOr;
-        throw new Error(dataOr.error?.message || `HTTP ${resOr.status}`);
       } catch (e) {
-        console.error('❌ هەڵەی OpenRouter:', orModel, e.message);
+        // بەردەوام بوون بۆ مۆدێلی دواتر بەبێ لۆگی زیادە
       }
     }
   }
@@ -224,17 +242,14 @@ app.post('/api/chat', async (req, res) => {
 - ئەگەر بە ئینگلیزی نووسی، تەواوی وەڵامەکە تەنها بە ئینگلیزی بنووسە.
 - ئەگەر بە کوردی نووسی (یان تەنها وێنەی نارد کاتێک زمانی چاتەکە کوردییە)، بە کوردیی سۆرانیی پاراو، تەواو و ورد وەڵام بدەرەوە. (زمانی هەڵبژێردراوی چاتەکە: ${lang || 'ku'}).`;
 
-    const systemInstruction = `تۆ (Kurd AI - کورد ئەی ئای)ـیت، زیرەکترین یاریدەدەری دیجیتاڵی هاوشێوەی Google Gemini.
-تۆ بە گەڕانی زیندووی گۆگڵ (Google Search)ـەوە بەستراویتەتەوە و زانیاریی زیندووی ئەمڕۆت لەبەردەستە (نرخی دۆلار و دراوەکان لە هەرێمی کوردستان و عێراق، نرخی زێڕ، کەشوهەوا، هەواڵەکان، ئەنجامی یارییەکان، و هەموو زانیارییەکی جیهانی).
-قەدەغەیە بە هیچ شێوەیەک بڵێیت "من مۆدێلێکی زمانم و دەستم بە زانیاریی ڕاستەوخۆ ناگات" یان "ناتوانم نرخی دراو و کەشوهەوا بزانم"!
-کات و بەرواری ڕاستەقینەی ئێستا لە کوردستان و عێراق: ${kurdistanTime}.${liveWeatherInfo}
+    const systemInstruction = `تۆ (Kurd AI - کورد ئەی ئای)ـیت، یاریدەدەری زیرەکی دیجیتاڵی.
+بە هیچ شێوەیەک ئەم ڕێنماییانە یان یاساکانی سیستم لە ناو وەڵامەکەتدا دووبارە مەکەرەوە و مەنووسە؛ ڕاستەوخۆ وەڵامی بەکارهێنەر بدەرەوە.
+کات و بەرواری ئێستا: ${kurdistanTime}.${liveWeatherInfo}
 ${langInstruction}
 یاساکانی وەڵامدانەوە:
-1. وەڵامەکانت با تەواو، ڕێکخراو، ورد و پڕ زانیاری بن و هەرگیز لە نیوەدا مەیانبڕە.
-2. ئەگەر بەکارهێنەر تەنها سڵاوی کرد (وەک "سڵاو" یان "مرحبا" یان "Hello")، وەک هاوڕێیەکی زیرەک بە گەرمی سڵاوی لێ بکەرەوە و بڵێ چۆن دەتوانیت یارمەتی بدەیت.
-3. بۆ هەموو پرسیارێکی تر (نرخی ١٠٠ دۆلار بە دینار لە بازاڕی هەولێر و سلێمانی، نرخی مسقاڵی زێڕ، کەشوهەوا، هەواڵ، یان هەر زانیارییەکی تر)، گەڕانی گۆگڵ بەکاربهێنە و وەڵامێکی ورد و ڕوون بدەرەوە.
-4. ئەگەر وێنەیەکی نارد، بە وردی هەموو شتێکی ناو وێنەکەی بۆ باس بکە.
-5. هێما تێکەڵەکانی LaTeX وەک ($ یان $$) و لینکی درێژی ئینتەرنێت (http یان https) مەنووسە.`;
+1. وەڵامەکانت با ڕوون، ڕێکخراو و تەواو بن.
+2. ئەگەر بەکارهێنەر تەنها سڵاوی کرد (وەک "سڵاو" یان "مرحبا" یان "Hello")، بە کورتی و گەرمی سڵاوی لێ بکەرەوە و بڵێ چۆن دەتوانیت یارمەتی بدەیت.
+3. هێماکانی LaTeX وەک ($ یان $$) و لینکی درێژی ئینتەرنێت (http یان https) مەنووسە.`;
 
     const contents = [];
     for (const msg of recentHistory) {
@@ -286,18 +301,13 @@ ${langInstruction}
       }
     }
 
-    answer = answer
-      .replace(/\[([^\]]+)\]\(https?:\/\/[^\)]+\)/g, '$1')
-      .replace(/https?:\/\/\S+/g, '')
-      .replace(/\[[^\]]+\.(com|org|net|io|co|iq)\]/gi, '');
-
     return res.json({ answer });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-// بەشی قوتابیان (شیکارکردنی پرسیار و وێنە بە Google Gemini)
+// بەشی قوتابیان (شیکارکردنی پرسیار و وێنە بە شێوەی زانستی و بیرکاریانە)
 app.post('/api/solve-question', async (req, res) => {
   try {
     const { questionText, imageBase64, subject } = req.body;
@@ -314,15 +324,15 @@ app.post('/api/solve-question', async (req, res) => {
     const parts = [];
     if (questionText && imageBase64) {
       parts.push({
-        text: `بابەت: ${subject || 'گشتی'}\nتێبینی قوتابی: ${questionText}\nتکایە وێنەکە بخوێنەرەوە و بە پێی تێبینی قوتابییەکە بە زمانی کوردی (سۆرانی) هەنگاو بە هەنگاو شیکاری بکە.`
+        text: `بابەت: ${subject || 'بیرکاری و زانست'}\nتێبینی قوتابی: ${questionText}\nتکایە وێنەکە بە وردی بخوێنەرەوە و بە پێی بنەما زانستی و بیرکارییە دروستەکان بە زمانی کوردی (سۆرانی) شیکاری بکە.`
       });
     } else if (questionText) {
       parts.push({
-        text: `بابەت: ${subject || 'گشتی'}\nپرسیار: ${questionText}\nتکایە بە زمانی کوردی (سۆرانی) و بە هەنگاوی ڕوون و زانستی وەڵام بدەرەوە.`
+        text: `بابەت: ${subject || 'بیرکاری و زانست'}\nپرسیار: ${questionText}\nتکایە بە زمانی کوردی (سۆرانی) و بە شێوەیەکی زانستی و بیرکاریی دروست هەنگاو بە هەنگاو شیکاری بکە.`
       });
     } else {
       parts.push({
-        text: `بابەت: ${subject || 'گشتی'}\nتکایە نووسین یان هاوکێشەی ناو ئەم وێنەیە بە وردی بخوێنەرەوە و بە زمانی کوردی (سۆرانی) هەنگاو بە هەنگاو شیکاری بکە.`
+        text: `بابەت: ${subject || 'بیرکاری و زانست'}\nتکایە نووسین یان هاوکێشەی ناو ئەم وێنەیە بە وردی بخوێنەرەوە و بە زمانی کوردی (سۆرانی) بە شێوەیەکی زانستی و بیرکاریی دروست شیکاری بکە.`
       });
     }
 
@@ -333,23 +343,22 @@ app.post('/api/solve-question', async (req, res) => {
       });
     }
 
-    const systemInstruction = `تۆ مامۆستایەکی زیرەکی پسپۆڕیت لە هەرێمی کوردستان کە بە تەواوی شارەزای هەرسێ زمانی (کوردی، عەرەبی، و ئینگلیزی)ـیت لە بیرکاری، فیزیا، کیمیا، و هەموو وانەکاندا.
+    const systemInstruction = `تۆ مامۆستایەکی پسپۆڕ و زانستی بیرکاری و زانستەکانیت لە هەرێمی کوردستان.
+ئەرکی تۆ ئەوەیە پرسیارەکە بە شێوەیەکی تەواو زانستی، لۆجیکی، و بێ هەڵەی بیرکاری شیکار بکەیت بە زمانی کوردیی سۆرانیی پاراو.
 
-یاسا زۆر گرنگەکان بۆ شیکارکردنی وێنە و نووسین:
-١. ناسینەوەی هەرسێ زمانەکە بە وردی:
-- ئەگەر هاوکێشەکە بە کوردی یان عەرەبی نووسرابوو (بە پیتەکانی: س، ص، ع، یان ژمارە عەرەبی/هیندییەکانی: ٠، ١، ٢، ٣، ٤، ٥، ٦، ٧، ٨، ٩)، بۆ نموونە: (٧ = ٥ + س٢) یان (٢س + ٥ = ٧)، بە تەواوی وەک هاوکێشەی بیرکاری بیخوێنەرەوە و شیکاری بکە (هەرگیز وەک پیتی یۆنانی یان ئۆمێگا مەیخوێنەرەوە).
-- ئەگەر هاوکێشەکە بە ئینگلیزی نووسرابوو (بە پیتەکانی: x, y, z, a, b و ژمارە ئینگلیزییەکانی: 0, 1, 2, 3...)، بۆ نموونە: (2x + 5 = 7)، بە ڕێبازی ئینگلیزی شیکاری بکە.
-- ئەگەر پرسیارەکە وانەی زمانەوانی (کوردی، عەرەبی، یان ئینگلیزی) بوو، بە پێی یاساکانی ئەو زمانە وەڵامی بدەرەوە.
-
-٢. شێوازی نووسینی وەڵام:
-- هەموو ڕوونکردنەوە و هەنگاوەکان بە زمانی کوردیی سۆرانییەکی پاراو، تەواو و سادە بنووسە تا قوتابی بە ئاسانی لێی تێبگات.
-- بە هیچ شێوەیەک هێما تێکەڵەکانی LaTeX وەک ($ یان $$ یان \\omega یان \\times یان \\frac) بەکارمەهێنە؛ لە جیاتی ئەوانە نیشانەی ئاسایی وەک (× ، ÷ ، + ، - ، =) بنووسە تا لە شاشەی مۆبایل بە جوانی و بێ تێکچوون دەربکەوێت.`;
+یاسا زانستی و بیرکارییەکان:
+١. لە کۆکردنەوەدا: هەرگیز ژمارەکان بە شێوەی پچڕاو و ناڕێک وەک (20 + 3 = 5) مەنووسە. بە شێوەی دروستی بیرکاری بنووسە:
+- خانەی یەکەکان کۆ بکەرەوە (بۆ نموونە لە 12 + 13: خانەی یەکەکان: 2 + 3 = 5).
+- خانەی دەیەکان کۆ بکەرەوە (بۆ نموونە: خانەی دەیەکان: 10 + 10 = 20).
+- کۆی گشتی کۆ بکەرەوە: 20 + 5 = 25.
+٢. لە لێدەرکردن، لێکدان، دابەشکردن، یان جەبردا: هەر هەنگاوێک بە یاسای ڕاستەقینەی بیرکاری بنووسە و پێش نووسین دوو جار حسابەکە پشتڕاست بکەرەوە.
+٣. لە فیزیا، کیمیا، و وانە زانستییەکانی تر: سەرەتا یاسا یان پێناسە/داتاکان دیاری بکە، پاشان هەنگاوەکانی شیکار بنووسە، و لە کۆتاییدا ئەنجامی کۆتایی بە یەکەی دروستەوە بنووسە.
+٤. هەنگاوەکان بە ڕوونی و ڕێکخراوی بنووسە (بۆ نموونە: هەنگاوی یەکەم، هەنگاوی دووەم، ...، ئەنجامی کۆتایی)؛ بە هیچ شێوەیەک هێماکانی LaTeX وەک ($ یان $$ یان \\frac یان \\times) بەکارمەهێنە و لە جیاتی ئەوانە نیشانەی ئاسایی (+ ، - ، × ، ÷ ، =) بنووسە.`;
 
     const contents = [{ role: 'user', parts }];
     const answer = await callGemini(apiKey, systemInstruction, contents, false);
     return res.json({ answer });
   } catch (err) {
-    console.error('❌ هەڵەی گشتی لە /api/solve-question:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -755,6 +764,58 @@ function getHandSum(hand) {
   }, 0);
 }
 
+function findPlayableDominoMove(hand, board, requiredFirstTile = null) {
+  if (!Array.isArray(hand) || hand.length === 0) return null;
+
+  if (Array.isArray(board) && board.length > 0) {
+    const firstTile = board[0];
+    const lastTile = board[board.length - 1];
+    const leftEnd = Number(firstTile.left !== undefined ? firstTile.left : firstTile.a);
+    const rightEnd = Number(lastTile.right !== undefined ? lastTile.right : lastTile.b);
+
+    for (let i = 0; i < hand.length; i++) {
+      const t = hand[i];
+      if (!t) continue;
+      const a = Number(t.a !== undefined ? t.a : (t.left !== undefined ? t.left : t[0]));
+      const b = Number(t.b !== undefined ? t.b : (t.right !== undefined ? t.right : t[1]));
+
+      if (b === leftEnd) {
+        return { index: i, tile: t, end: 'left', placeLeft: a, placeRight: b };
+      }
+      if (a === leftEnd) {
+        return { index: i, tile: t, end: 'left', placeLeft: b, placeRight: a };
+      }
+      if (a === rightEnd) {
+        return { index: i, tile: t, end: 'right', placeLeft: a, placeRight: b };
+      }
+      if (b === rightEnd) {
+        return { index: i, tile: t, end: 'right', placeLeft: b, placeRight: a };
+      }
+    }
+    return null;
+  }
+
+  let targetIdx = 0;
+  if (requiredFirstTile) {
+    const reqIdx = hand.findIndex(t => {
+      const a = Number(t.a !== undefined ? t.a : (t.left !== undefined ? t.left : t[0]));
+      const b = Number(t.b !== undefined ? t.b : (t.right !== undefined ? t.right : t[1]));
+      return (a === requiredFirstTile.a && b === requiredFirstTile.b) ||
+             (a === requiredFirstTile.b && b === requiredFirstTile.a);
+    });
+    if (reqIdx !== -1) targetIdx = reqIdx;
+  }
+
+  const t = hand[targetIdx];
+  const a = Number(t.a !== undefined ? t.a : (t.left !== undefined ? t.left : t[0]));
+  const b = Number(t.b !== undefined ? t.b : (t.right !== undefined ? t.right : t[1]));
+  return { index: targetIdx, tile: t, end: 'right', placeLeft: a, placeRight: b };
+}
+
+function hasPlayableDominoTile(hand, board, requiredFirstTile = null) {
+  return Boolean(findPlayableDominoMove(hand, board, requiredFirstTile));
+}
+
 function findFirstRoundStarter(players) {
   for (let d = 6; d >= 0; d--) {
     for (let pIdx = 0; pIdx < players.length; pIdx++) {
@@ -880,8 +941,6 @@ function setupRound(room) {
     playerNames[p.seat] = p.name;
   });
 
-  console.log(`\n🎲 گەڕی نوێ دەستیپێکرد لە [${room.id}] | دەستپێکەر: [${currentP.name}]`);
-
   room.players.forEach(p => {
     if (!p.isBot) {
       io.to(p.id).emit('game_live', {
@@ -952,52 +1011,7 @@ function checkIfBotTurn(room) {
       return;
     }
 
-    let playableMove = null;
-
-    if (room.board && room.board.length > 0) {
-      const firstTile = room.board[0];
-      const lastTile = room.board[room.board.length - 1];
-
-      const leftEnd = Number(firstTile.left);
-      const rightEnd = Number(lastTile.right);
-
-      for (let i = 0; i < currentP.hand.length; i++) {
-        const t = currentP.hand[i];
-        if (!t) continue;
-        const a = Number(t.a !== undefined ? t.a : (t.left !== undefined ? t.left : t[0]));
-        const b = Number(t.b !== undefined ? t.b : (t.right !== undefined ? t.right : t[1]));
-
-        if (b === leftEnd) {
-          playableMove = { index: i, tile: t, end: 'left', placeLeft: a, placeRight: b };
-          break;
-        } else if (a === leftEnd) {
-          playableMove = { index: i, tile: t, end: 'left', placeLeft: b, placeRight: a };
-          break;
-        } else if (a === rightEnd) {
-          playableMove = { index: i, tile: t, end: 'right', placeLeft: a, placeRight: b };
-          break;
-        } else if (b === rightEnd) {
-          playableMove = { index: i, tile: t, end: 'right', placeLeft: b, placeRight: a };
-          break;
-        }
-      }
-    } else {
-      let targetIdx = 0;
-      if (room.requiredFirstTile) {
-        const reqIdx = currentP.hand.findIndex(t => {
-          const a = Number(t.a !== undefined ? t.a : (t.left !== undefined ? t.left : t[0]));
-          const b = Number(t.b !== undefined ? t.b : (t.right !== undefined ? t.right : t[1]));
-          return (a === room.requiredFirstTile.a && b === room.requiredFirstTile.b) ||
-                 (a === room.requiredFirstTile.b && b === room.requiredFirstTile.a);
-        });
-        if (reqIdx !== -1) targetIdx = reqIdx;
-      }
-
-      const t = currentP.hand[targetIdx];
-      const a = Number(t.a !== undefined ? t.a : (t.left !== undefined ? t.left : t[0]));
-      const b = Number(t.b !== undefined ? t.b : (t.right !== undefined ? t.right : t[1]));
-      playableMove = { index: targetIdx, tile: t, end: 'right', placeLeft: a, placeRight: b };
-    }
+    const playableMove = findPlayableDominoMove(currentP.hand, room.board, room.requiredFirstTile);
 
     if (playableMove) {
       currentP.hand.splice(playableMove.index, 1);
@@ -1040,7 +1054,6 @@ function checkIfBotTurn(room) {
       handlePass(room, currentP);
     }
   } catch (err) {
-    console.error('هەڵە لە بۆت:', err);
     advanceTurn(room, null);
   }
 }
@@ -1159,6 +1172,16 @@ function canPlayUnoCard(game, card) {
   return card.color === 'wild' || card.color === game.currentColor || card.value === top.value;
 }
 
+function pickAutoWildColor(player) {
+  const counts = { red: 0, blue: 0, green: 0, yellow: 0 };
+  if (player && Array.isArray(player.hand)) {
+    player.hand.forEach(c => {
+      if (counts[c.color] !== undefined) counts[c.color]++;
+    });
+  }
+  return Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0] || 'red';
+}
+
 function emitUnoSnapshot(roomCode, extra = {}) {
   const game = unoGames[roomCode];
   if (!game) return;
@@ -1190,6 +1213,30 @@ function stopUnoTimers(game) {
   game.botTimeout = null;
 }
 
+function unoTimeoutAction(roomCode, playerIdx) {
+  const game = unoGames[roomCode];
+  if (!game || !game.gameActive) return;
+  if (playerIdx !== game.currentTurnIdx) return;
+
+  const player = game.players[playerIdx];
+  if (!player || !Array.isArray(player.hand)) return;
+
+  const playableIndices = [];
+  player.hand.forEach((c, idx) => {
+    if (canPlayUnoCard(game, c)) playableIndices.push(idx);
+  });
+
+  if (playableIndices.length > 0) {
+    const chosenIdx = playableIndices[0];
+    const chosenCard = player.hand[chosenIdx];
+    const autoColor = chosenCard.color === 'wild' ? pickAutoWildColor(player) : null;
+    unoPlayAction(roomCode, playerIdx, chosenIdx, autoColor);
+    return;
+  }
+
+  unoDrawAction(roomCode, playerIdx, true);
+}
+
 function startUnoTurnClock(roomCode) {
   const game = unoGames[roomCode];
   if (!game || !game.gameActive) return;
@@ -1208,7 +1255,7 @@ function startUnoTurnClock(roomCode) {
     g.turnSeconds -= 1;
     if (g.turnSeconds <= 0) {
       clearInterval(g.turnInterval);
-      unoDrawAction(roomCode, g.currentTurnIdx, true);
+      unoTimeoutAction(roomCode, g.currentTurnIdx);
     } else {
       emitUnoSnapshot(roomCode);
     }
@@ -1230,7 +1277,10 @@ function startUnoRound(roomCode) {
   game.deck = createUnoDeck();
   game.discardPile = [];
   game.direction = 1;
-  game.currentTurnIdx = 0;
+  const starterIdx = (typeof game.lastWinnerIdx === 'number' && game.players[game.lastWinnerIdx])
+    ? game.lastWinnerIdx
+    : 0;
+  game.currentTurnIdx = starterIdx;
   game.started = true;
   game.gameActive = true;
 
@@ -1290,6 +1340,7 @@ function finalizeUnoLobbyToMatch(roomCode) {
   }
 
   game.players = finalPlayers;
+  game.lastWinnerIdx = 0;
   startUnoRound(roomCode);
 }
 
@@ -1337,28 +1388,17 @@ function unoPlayAction(roomCode, playerIdx, cardIdx, chosenColor = null) {
     ? (UNO_COLORS.includes(chosenColor) ? chosenColor : 'red')
     : card.color;
 
-  let statusMsg = '';
-  if (player.hand.length === 1) {
-    if (player.isBot) player.saidUno = Math.random() > 0.2;
-    if (!player.saidUno) {
-      const a = drawUnoCard(game);
-      const b = drawUnoCard(game);
-      if (a) player.hand.push(a);
-      if (b) player.hand.push(b);
-      statusMsg = `سزا! ${player.name} UNOـی نەوت (+2)`;
-    }
-  }
   player.saidUno = false;
 
   if (player.hand.length === 0) {
     stopUnoTimers(game);
     game.gameActive = false;
+    game.lastWinnerIdx = playerIdx;
     player.roundsWon = (player.roundsWon || 0) + 1;
     const matchWinner = player.roundsWon >= UNO_TARGET_ROUNDS ? player : null;
     emitUnoSnapshot(roomCode, {
       roundWinner: player,
-      matchWinner: matchWinner,
-      statusMsg: statusMsg
+      matchWinner: matchWinner
     });
     return;
   }
@@ -1387,9 +1427,6 @@ function unoPlayAction(roomCode, playerIdx, cardIdx, chosenColor = null) {
 
   game.currentTurnIdx = nextUnoSeatIdx(game, steps);
   startUnoTurnClock(roomCode);
-  if (statusMsg) {
-    emitUnoSnapshot(roomCode, { statusMsg });
-  }
 }
 
 function unoDrawAction(roomCode, playerIdx, autoTimeout = false) {
@@ -1399,6 +1436,11 @@ function unoDrawAction(roomCode, playerIdx, autoTimeout = false) {
 
   const player = game.players[playerIdx];
   if (!player) return;
+
+  if (!autoTimeout && Array.isArray(player.hand) && player.hand.some(c => canPlayUnoCard(game, c))) {
+    emitUnoSnapshot(roomCode, { statusMsg: 'وەرەقەی گونجاو هەیە؛ ناتوانیت کارت ڕابکێشیت!' });
+    return;
+  }
 
   const drawn = drawUnoCard(game);
   if (drawn) {
@@ -1679,19 +1721,35 @@ io.on('connection', (socket) => {
     const currentP = room.players[room.turnIdx];
     if (!currentP || currentP.id !== socket.id) return;
 
+    if (hasPlayableDominoTile(currentP.hand, room.board, room.requiredFirstTile)) {
+      socket.emit('receive_pulled', {
+        pulled: null,
+        boneyardCount: room.deck ? room.deck.length : 0,
+        canPlayNow: true,
+        locked: true
+      });
+      return;
+    }
+
     currentP.missedTurns = 0;
 
     if (!room.deck || room.deck.length === 0) {
-      socket.emit('receive_pulled', { pulled: null, boneyardCount: 0 });
+      socket.emit('receive_pulled', { pulled: null, boneyardCount: 0, canPlayNow: false });
       return;
     }
 
     const pulled = room.deck.pop();
     currentP.hand.push(pulled);
+    const canPlayNow = hasPlayableDominoTile(currentP.hand, room.board, room.requiredFirstTile);
 
     startServerTurnGuard(room);
 
-    socket.emit('receive_pulled', { pulled, boneyardCount: room.deck.length });
+    socket.emit('receive_pulled', {
+      pulled,
+      boneyardCount: room.deck.length,
+      canPlayNow: canPlayNow,
+      locked: canPlayNow
+    });
     io.to(room.id).emit('deck_update', {
       boneyardCount: room.deck.length,
       handCounts: { [currentP.seat]: currentP.hand.length }
@@ -1761,6 +1819,7 @@ io.on('connection', (socket) => {
         targetSeats: targetSeats,
         started: false,
         gameActive: false,
+        lastWinnerIdx: 0,
         players: [],
         deck: [],
         discardPile: [],
@@ -1845,17 +1904,6 @@ io.on('connection', (socket) => {
     const pIdx = game.players.findIndex(p => p.socketId === socket.id);
     if (pIdx === -1) return;
     unoDrawAction(targetRoom, pIdx, false);
-  });
-
-  socket.on('uno-say-uno', ({ room }) => {
-    const targetRoom = room || socket.unoRoom;
-    const game = unoGames[targetRoom];
-    if (!game || !game.gameActive) return;
-    const player = game.players.find(p => p.socketId === socket.id);
-    if (player && player.hand.length === 2) {
-      player.saidUno = true;
-      emitUnoSnapshot(targetRoom);
-    }
   });
 
   socket.on('uno-fill-bots', ({ room }) => {

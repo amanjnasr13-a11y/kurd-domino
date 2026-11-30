@@ -241,6 +241,7 @@
     .action-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
     .action-bar .timer-ring-box { width: 22px; height: 22px; margin-bottom: 0; }
     .btn-action { background: #1e293b; color: #fff; border: 1px solid #475569; padding: 3px 10px; border-radius: 5px; font-weight: bold; cursor: pointer; font-size: 10.5px; }
+    .btn-action:disabled { opacity: 0.4; cursor: not-allowed; }
     #btnPull { background: #d97706; border-color: #b45309; display: none; }
     .btn-mic { background: #334155; color: #94a3b8; border: 1px solid #475569; padding: 3px 8px; border-radius: 5px; font-size: 10px; font-weight: bold; cursor: pointer; }
     .btn-mic.active { background: #16a34a; color: #fff; border-color: #22c55e; }
@@ -282,7 +283,6 @@
 </head>
 <body>
 
-  <!-- پەنجەرەی سادەی چوونە ژوور وەک ئۆنۆ -->
   <div id="startModal">
     <div class="modal-box">
       <div class="modal-corner-top">
@@ -299,7 +299,6 @@
     </div>
   </div>
 
-  <!-- شاشەی چاوەڕوانی -->
   <div id="waitingOverlay">
     <div class="wait-card">
       <div class="modal-corner-top">
@@ -661,6 +660,29 @@
       return half;
     }
 
+    function hasAnyPlayableDominoInHand() {
+      if (!Array.isArray(myHand) || myHand.length === 0) return false;
+      if (!boardChain || boardChain.length === 0) {
+        if (isFirstEverRound && requiredFirstTile) {
+          return myHand.some(t => {
+            const a = Number(t.a !== undefined ? t.a : (t.left !== undefined ? t.left : t[0]));
+            const b = Number(t.b !== undefined ? t.b : (t.right !== undefined ? t.right : t[1]));
+            return (a === requiredFirstTile.a && b === requiredFirstTile.b) ||
+                   (a === requiredFirstTile.b && b === requiredFirstTile.a);
+          });
+        }
+        return true;
+      }
+
+      const leftEnd = Number(boardChain[0].left);
+      const rightEnd = Number(boardChain[boardChain.length - 1].right);
+      return myHand.some(t => {
+        const a = Number(t.a !== undefined ? t.a : (t.left !== undefined ? t.left : t[0]));
+        const b = Number(t.b !== undefined ? t.b : (t.right !== undefined ? t.right : t[1]));
+        return a === leftEnd || b === leftEnd || a === rightEnd || b === rightEnd;
+      });
+    }
+
     function updatePassButtonVisibility(boneyardCount) {
       const btnPass = document.getElementById('btnPass');
       const btnPull = document.getElementById('btnPull');
@@ -668,7 +690,10 @@
       if (selectedMode === 2) {
         if (boneyardCount > 0) {
           btnPass.style.display = 'none';
-          if (btnPull) btnPull.style.display = 'inline-block';
+          if (btnPull) {
+            btnPull.style.display = 'inline-block';
+            btnPull.disabled = isMyTurn && hasAnyPlayableDominoInHand();
+          }
         } else {
           btnPass.style.display = 'inline-block';
           if (btnPull) btnPull.style.display = 'none';
@@ -811,6 +836,7 @@
       isMyTurn = (turnSeat === mySeat);
       isActionLocked = false;
       pullCooldown = false;
+      updatePassButtonVisibility(Number(document.getElementById('pullCount').innerText || 0));
       const visualTurnSeat = mapSeatToVisual(turnSeat);
 
       for (let s = 1; s <= 3; s++) {
@@ -949,6 +975,7 @@
         container.appendChild(div);
       });
       document.getElementById('count-0').innerText = myHand.length;
+      updatePassButtonVisibility(Number(document.getElementById('pullCount').innerText || 0));
     }
 
     function tryPlayTile(index, a, b) {
@@ -1019,7 +1046,7 @@
 
       const played = myHand.splice(index, 1)[0];
       if (!played) return;
-      
+
       if (played.a === played.b) {
         playHeavySlamSound();
       } else {
@@ -1053,6 +1080,10 @@
 
     function onPull() {
       if (!isMyTurn || isGameFinished || pullCooldown) return;
+      if (hasAnyPlayableDominoInHand()) {
+        updatePassButtonVisibility(Number(document.getElementById('pullCount').innerText || 0));
+        return;
+      }
       pullCooldown = true;
       setTimeout(() => { pullCooldown = false; }, 1200);
       socket.emit('request_pull');

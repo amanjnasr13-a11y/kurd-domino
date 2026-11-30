@@ -377,18 +377,6 @@
       border-radius: 999px;
       border: 1px solid rgba(251, 191, 36, 0.45);
     }
-    .uno-shout-btn {
-      background: linear-gradient(135deg, #ef4444, #b91c1c);
-      color: #ffffff;
-      border: 1.5px solid #fde047;
-      border-radius: 999px;
-      padding: 4.5px 12px;
-      font-size: 11px;
-      font-weight: 900;
-      cursor: pointer;
-    }
-    .uno-shout-btn:disabled { opacity: 0.35; cursor: not-allowed; border-color: rgba(255, 255, 255, 0.2); }
-    .uno-shout-btn.called { background: linear-gradient(135deg, #16a34a, #15803d); border-color: #86efac; opacity: 1; }
     .draw-action-btn {
       background: linear-gradient(135deg, #f59e0b, #d97706);
       color: #090d16;
@@ -448,7 +436,7 @@
       .mini-backs { height: 12px; margin-top: 2px; }
       .mini-back-card { width: 8px; height: 12px; }
       .player-zone { padding: 2px 6px 5px 6px; gap: 2px; }
-      .player-tag, .uno-shout-btn, .draw-action-btn { padding: 3px 8px; font-size: 9.5px; }
+      .player-tag, .draw-action-btn { padding: 3px 8px; font-size: 9.5px; }
       .hand-scroll { padding: 7px 6px 2px 6px; }
       .kurdistan-center-medallion { width: min(145px, 24vw); }
     }
@@ -633,7 +621,6 @@
         <div class="player-controls">
           <span class="player-tag" id="playerLabel">تۆ (0 کارت)</span>
           <button type="button" class="draw-action-btn" id="drawBtn">کارت ڕابکێشە (+1)</button>
-          <button type="button" class="uno-shout-btn" id="unoBtn" disabled>UNO! هاوار بکە</button>
         </div>
         <div class="hand-scroll" id="playerHand"></div>
       </div>
@@ -729,7 +716,8 @@
     const activeColorNameEl = document.getElementById('activeColorName');
     const playerLabelEl = document.getElementById('playerLabel');
     const playerRoundsWonEl = document.getElementById('playerRoundsWon');
-    const unoBtn = document.getElementById('unoBtn');
+    const drawBtnEl = document.getElementById('drawBtn');
+    const deckPileEl = document.getElementById('deckPile');
 
     function joinUnoRoom(seatsCount) {
       targetSeats = seatsCount;
@@ -801,6 +789,13 @@
       return card.color === 'wild' || card.color === currentColor || card.value === top.value;
     }
 
+    function hasAnyPlayableCard() {
+      const myIdx = getMyIndex();
+      const me = players[myIdx];
+      if (!me || !Array.isArray(me.hand)) return false;
+      return me.hand.some(card => canPlayCard(card));
+    }
+
     function onHandCardClick(cIdx) {
       const myIdx = getMyIndex();
       if (!gameActive || currentTurnIdx !== myIdx) return;
@@ -826,6 +821,10 @@
     function onDrawCard() {
       const myIdx = getMyIndex();
       if (!gameActive || currentTurnIdx !== myIdx) return;
+      if (hasAnyPlayableCard()) {
+        turnBannerEl.textContent = 'وەرەقەی گونجاوت هەیە؛ دەبێت دانێیت!';
+        return;
+      }
       if (socket) socket.emit('uno-draw-card', { room: activeRoom });
     }
 
@@ -907,17 +906,19 @@
       playerRoundsWonEl.textContent = me.roundsWon || 0;
       playerLabelEl.textContent = `${me.name} (${me.hand ? me.hand.length : 0} کارت)`;
 
-      const canUno = gameActive && me.hand && me.hand.length === 2;
-      unoBtn.disabled = !canUno;
-      if (canUno && me.saidUno) {
-        unoBtn.classList.add('called');
-        unoBtn.textContent = '✓ UNO وترا';
-      } else {
-        unoBtn.classList.remove('called');
-        unoBtn.textContent = 'UNO! هاوار بکە';
+      const myTurn = gameActive && currentTurnIdx === myIdx;
+      const canDrawNow = myTurn && !hasAnyPlayableCard();
+
+      if (drawBtnEl) {
+        drawBtnEl.disabled = !canDrawNow;
+        drawBtnEl.style.opacity = canDrawNow ? '1' : '0.4';
+        drawBtnEl.style.cursor = canDrawNow ? 'pointer' : 'not-allowed';
+      }
+      if (deckPileEl) {
+        deckPileEl.style.opacity = (!myTurn || canDrawNow) ? '1' : '0.55';
+        deckPileEl.style.cursor = canDrawNow ? 'pointer' : 'not-allowed';
       }
 
-      const myTurn = gameActive && currentTurnIdx === myIdx;
       const handArr = me.hand || [];
       const overlapPx = handArr.length > 10 ? Math.min(28, (handArr.length - 10) * 2.2) : 0;
 
@@ -931,11 +932,8 @@
       }</div>`;
     }
 
-    document.getElementById('deckPile').addEventListener('click', onDrawCard);
-    document.getElementById('drawBtn').addEventListener('click', onDrawCard);
-    unoBtn.addEventListener('click', () => {
-      if (socket) socket.emit('uno-say-uno', { room: activeRoom });
-    });
+    deckPileEl.addEventListener('click', onDrawCard);
+    drawBtnEl.addEventListener('click', onDrawCard);
     document.getElementById('newSetupBtn').addEventListener('click', () => {
       gameActive = false;
       if (socket) socket.emit('uno-leave', { room: activeRoom });

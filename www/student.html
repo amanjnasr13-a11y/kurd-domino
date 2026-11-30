@@ -75,8 +75,30 @@
             color: var(--accent-color); font-weight: bold;
         }
         .copy-btn { background: rgba(255,255,255,0.1); border: none; color: #fff; padding: 0.35rem 0.8rem; border-radius: 6px; cursor: pointer; }
-        .response-text { line-height: 1.9; font-size: 1.05rem; color: #f1f5f9; white-space: pre-wrap; }
-        
+        .response-text {
+            direction: rtl;
+            unicode-bidi: isolate;
+            text-align: right;
+            line-height: 1.95;
+            font-size: 1.05rem;
+            color: #f1f5f9;
+            word-break: break-word;
+        }
+        .response-text .step-line {
+            direction: rtl;
+            unicode-bidi: isolate;
+            margin-bottom: 0.45rem;
+        }
+        .response-text .math-expr {
+            direction: ltr;
+            unicode-bidi: isolate;
+            display: inline-block;
+            font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+            font-weight: 600;
+            color: #fde68a;
+            margin: 0 4px;
+        }
+
         /* بەشی کتێب و مەلزەمەکان */
         .tool-item {
             background-color: var(--input-bg); border: 1px solid var(--border-color);
@@ -156,9 +178,56 @@
 
     <script>
         let imageBase64 = null;
+        let lastPlainAnswer = '';
         const API_BASE = window.location.origin.includes('railway.app') 
             ? '' 
             : 'https://kurd-domino-production.up.railway.app';
+
+        function escapeHtml(text) {
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function cleanRawText(raw) {
+            return String(raw || '')
+                .replace(/\$\$/g, '')
+                .replace(/\$/g, '')
+                .replace(/\*\*/g, '')
+                .replace(/\\times/g, '×')
+                .replace(/\\div/g, '÷')
+                .replace(/\r\n/g, '\n')
+                .trim();
+        }
+
+        function formatSolutionHtml(rawText) {
+            const clean = cleanRawText(rawText);
+            lastPlainAnswer = clean;
+            const lines = clean.split('\n');
+
+            return lines.map((line) => {
+                const trimmed = line.trim();
+                if (!trimmed) {
+                    return '<div class="step-line" style="height: 0.5rem;"></div>';
+                }
+
+                // ئەگەر هەموو دێڕەکە هاوکێشەی ژمارەیی یان هێمای بیرکاری بێت
+                const pureMathPattern = /^[0-9٠-٩\s+\-×÷*/=().^%]+$/;
+                if (pureMathPattern.test(trimmed) && /[0-9٠-٩]/.test(trimmed) && /[+\-×÷*/=]/.test(trimmed)) {
+                    return `<div class="step-line"><span class="math-expr">${escapeHtml(trimmed)}</span></div>`;
+                }
+
+                // ئەگەر دێڕەکە کوردی بێت و هاوکێشە یان ژمارەی لەگەڵ بێت، هاوکێشەکە بە LTR جیا دەکەینەوە
+                const formattedLine = escapeHtml(trimmed).replace(
+                    /([0-9٠-٩]+(?:\s*[+\-×÷*/=^]\s*[0-9٠-٩().]+)+)/g,
+                    (match) => `<span class="math-expr">${match}</span>`
+                );
+
+                return `<div class="step-line">${formattedLine}</div>`;
+            }).join('');
+        }
 
         function loadImg(event) {
             const file = event.target.files[0];
@@ -205,7 +274,8 @@
             btn.disabled = true;
             btn.innerText = '⏳ خەریکی شیکارکردنە...';
             resultBox.style.display = 'block';
-            responseText.innerText = '⏳ تکایە چاوەڕێ بکە، زیرەکی دەستکرد خەریکی شیکارکردنی پرسیارەکەیە...';
+            lastPlainAnswer = '';
+            responseText.innerHTML = '<div class="step-line">⏳ تکایە چاوەڕێ بکە، زیرەکی دەستکرد خەریکی شیکارکردنی پرسیارەکەیە...</div>';
 
             try {
                 const res = await fetch(`${API_BASE}/api/solve-question`, {
@@ -215,12 +285,16 @@
                 });
                 const data = await res.json();
                 if (res.ok && data.answer) {
-                    responseText.innerText = data.answer.replace(/\*\*/g, '').replace(/\$/g, '');
+                    responseText.innerHTML = formatSolutionHtml(data.answer);
                 } else {
-                    responseText.innerText = '❌ هەڵە: ' + (data.error || 'وەڵام نەهاتەوە');
+                    const errMsg = '❌ هەڵە: ' + (data.error || 'وەڵام نەهاتەوە');
+                    lastPlainAnswer = errMsg;
+                    responseText.innerHTML = `<div class="step-line">${escapeHtml(errMsg)}</div>`;
                 }
             } catch (err) {
-                responseText.innerText = '❌ هەڵەی پەیوەندی: ' + err.message;
+                const netMsg = '❌ هەڵەی پەیوەندی: ' + err.message;
+                lastPlainAnswer = netMsg;
+                responseText.innerHTML = `<div class="step-line">${escapeHtml(netMsg)}</div>`;
             } finally {
                 btn.disabled = false;
                 btn.innerText = '✨ شیکار بکە';
@@ -228,7 +302,8 @@
         }
 
         function copyText() {
-            navigator.clipboard.writeText(document.getElementById('responseText').innerText)
+            const textToCopy = lastPlainAnswer || document.getElementById('responseText').innerText;
+            navigator.clipboard.writeText(textToCopy)
                 .then(() => alert('کۆپی کرا!'));
         }
     </script>
