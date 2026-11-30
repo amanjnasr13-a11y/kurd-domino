@@ -1107,6 +1107,354 @@ function handleRoundWin(room, winner, isLock) {
   }, 15000);
 }
 
+// ==========================================
+// --- بەشی یاریی ئۆنۆی کوردی (سێرڤەر + لۆبی + نۆرە و کاتژمێر) ---
+// ==========================================
+const UNO_COLORS = ['red', 'blue', 'green', 'yellow'];
+const UNO_TARGET_ROUNDS = 5;
+const unoGames = {};
+
+function createUnoDeck() {
+  const deck = [];
+  for (const color of UNO_COLORS) {
+    deck.push({ color, value: '0', points: 0 });
+    for (let n = 1; n <= 9; n++) {
+      deck.push({ color, value: String(n), points: n });
+      deck.push({ color, value: String(n), points: n });
+    }
+    for (const act of ['skip', 'reverse', '+2']) {
+      deck.push({ color, value: act, points: 20 });
+      deck.push({ color, value: act, points: 20 });
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    deck.push({ color: 'wild', value: 'wild', points: 50 });
+    deck.push({ color: 'wild', value: '+4', points: 50 });
+  }
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+function drawUnoCard(game) {
+  if (game.deck.length === 0) {
+    if (game.discardPile.length <= 1) return null;
+    const top = game.discardPile.pop();
+    const rest = game.discardPile.slice();
+    for (let i = rest.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [rest[i], rest[j]] = [rest[j], rest[i]];
+    }
+    game.deck = rest;
+    game.discardPile = [top];
+  }
+  return game.deck.pop();
+}
+
+function canPlayUnoCard(game, card) {
+  const top = game.discardPile[game.discardPile.length - 1];
+  if (!top || !card) return true;
+  return card.color === 'wild' || card.color === game.currentColor || card.value === top.value;
+}
+
+function emitUnoSnapshot(roomCode, extra = {}) {
+  const game = unoGames[roomCode];
+  if (!game) return;
+  io.to(roomCode).emit('uno-game-state', {
+    room: roomCode,
+    started: game.started,
+    gameActive: game.gameActive,
+    targetSeats: game.targetSeats,
+    targetRounds: UNO_TARGET_ROUNDS,
+    players: game.players,
+    deckCount: game.deck.length,
+    discardPile: game.discardPile,
+    currentColor: game.currentColor,
+    currentTurnIdx: game.currentTurnIdx,
+    direction: game.direction,
+    turnSeconds: game.turnSeconds,
+    waitSeconds: game.waitSeconds,
+    ...extra
+  });
+}
+
+function stopUnoTimers(game) {
+  if (!game) return;
+  if (game.waitInterval) clearInterval(game.waitInterval);
+  if (game.turnInterval) clearInterval(game.turnInterval);
+  if (game.botTimeout) clearTimeout(game.botTimeout);
+  game.waitInterval = null;
+  game.turnInterval = null;
+  game.botTimeout = null;
+}
+
+function startUnoTurnClock(roomCode) {
+  const game = unoGames[roomCode];
+  if (!game || !game.gameActive) return;
+  if (game.turnInterval) clearInterval(game.turnInterval);
+  if (game.botTimeout) clearTimeout(game.botTimeout);
+
+  game.turnSeconds = 30;
+  emitUnoSnapshot(roomCode);
+
+  game.turnInterval = setInterval(() => {
+    const g = unoGames[roomCode];
+    if (!g || !g.gameActive) {
+      if (game.turnInterval) clearInterval(game.turnInterval);
+      return;
+    }
+    g.turnSeconds -= 1;
+    if (g.turnSeconds <= 0) {
+      clearInterval(g.turnInterval);
+      unoDrawAction(roomCode, g.currentTurnIdx, true);
+    } else {
+      emitUnoSnapshot(roomCode);
+    }
+  }, 1000);
+
+  const activePlayer = game.players[game.currentTurnIdx];
+  if (activePlayer && activePlayer.isBot) {
+    game.botTimeout = setTimeout(() => {
+      unoBotStep(roomCode);
+    }, 1100);
+  }
+}
+
+function startUnoRound(roomCode) {
+  const game = unoGames[roomCode];
+  if (!game) return;
+  stopUnoTimers(game);
+
+  game.deck = createUnoDeck();
+  game.discardPile = [];
+  game.direction = 1;
+  game.currentTurnIdx = 0;
+  game.started = true;
+  game.gameActive = true;
+
+  for (const p of game.players) {
+    p.hand = [];
+    p.saidUno = false;
+    for (let i = 0; i < 7; i++) {
+      const c = drawUnoCard(game);
+      if (c) p.hand.push(c);
+    }
+  }
+
+  let first = drawUnoCard(game);
+  while (first && first.color === 'wild') {
+    game.deck.unshift(first);
+    first = drawUnoCard(game);
+  }
+  if (first) game.discardPile.push(first);
+  game.currentColor = first ? first.color : 'red';
+
+  startUnoTurnClock(roomCode);
+}
+
+function finalizeUnoLobbyToMatch(roomCode) {
+  const game = unoGames[roomCode];
+  if (!game) return;
+  stopUnoTimers(game);
+
+  const joinedHumans = game.players.filter(p => !p.isBot && !p.waiting);
+  const finalPlayers = [];
+
+  joinedHumans.slice(0, game.targetSeats).forEach((hp, idx) => {
+    finalPlayers.push({
+      id: idx,
+      socketId: hp.socketId,
+      name: hp.name || 'یاریزان',
+      isBot: false,
+      waiting: false,
+      hand: [],
+      roundsWon: hp.roundsWon || 0,
+      saidUno: false
+    });
+  });
+
+  while (finalPlayers.length < game.targetSeats) {
+    const idx = finalPlayers.length;
+    finalPlayers.push({
+      id: idx,
+      socketId: null,
+      name: 'ڕۆبۆت',
+      isBot: true,
+      waiting: false,
+      hand: [],
+      roundsWon: 0,
+      saidUno: false
+    });
+  }
+
+  game.players = finalPlayers;
+  startUnoRound(roomCode);
+}
+
+function startUnoWaitingCountdown(roomCode) {
+  const game = unoGames[roomCode];
+  if (!game || game.started) return;
+  if (game.waitInterval) clearInterval(game.waitInterval);
+
+  game.waitSeconds = 30;
+  emitUnoSnapshot(roomCode);
+
+  game.waitInterval = setInterval(() => {
+    const g = unoGames[roomCode];
+    if (!g || g.started) {
+      if (game.waitInterval) clearInterval(game.waitInterval);
+      return;
+    }
+    g.waitSeconds -= 1;
+    if (g.waitSeconds <= 0) {
+      finalizeUnoLobbyToMatch(roomCode);
+    } else {
+      emitUnoSnapshot(roomCode);
+    }
+  }, 1000);
+}
+
+function nextUnoSeatIdx(game, steps = 1) {
+  const n = game.players.length;
+  return (game.currentTurnIdx + game.direction * steps + n * 10) % n;
+}
+
+function unoPlayAction(roomCode, playerIdx, cardIdx, chosenColor = null) {
+  const game = unoGames[roomCode];
+  if (!game || !game.gameActive) return;
+  if (playerIdx !== game.currentTurnIdx) return;
+
+  const player = game.players[playerIdx];
+  if (!player) return;
+  const card = player.hand[cardIdx];
+  if (!card || !canPlayUnoCard(game, card)) return;
+
+  player.hand.splice(cardIdx, 1);
+  game.discardPile.push(card);
+  game.currentColor = card.color === 'wild'
+    ? (UNO_COLORS.includes(chosenColor) ? chosenColor : 'red')
+    : card.color;
+
+  let statusMsg = '';
+  if (player.hand.length === 1) {
+    if (player.isBot) player.saidUno = Math.random() > 0.2;
+    if (!player.saidUno) {
+      const a = drawUnoCard(game);
+      const b = drawUnoCard(game);
+      if (a) player.hand.push(a);
+      if (b) player.hand.push(b);
+      statusMsg = `سزا! ${player.name} UNOـی نەوت (+2)`;
+    }
+  }
+  player.saidUno = false;
+
+  if (player.hand.length === 0) {
+    stopUnoTimers(game);
+    game.gameActive = false;
+    player.roundsWon = (player.roundsWon || 0) + 1;
+    const matchWinner = player.roundsWon >= UNO_TARGET_ROUNDS ? player : null;
+    emitUnoSnapshot(roomCode, {
+      roundWinner: player,
+      matchWinner: matchWinner,
+      statusMsg: statusMsg
+    });
+    return;
+  }
+
+  let steps = 1;
+  if (card.value === 'reverse') {
+    if (game.players.length === 2) steps = 2;
+    else game.direction *= -1;
+  } else if (card.value === 'skip') {
+    steps = 2;
+  } else if (card.value === '+2') {
+    const victim = game.players[nextUnoSeatIdx(game, 1)];
+    for (let k = 0; k < 2; k++) {
+      const c = drawUnoCard(game);
+      if (c && victim) victim.hand.push(c);
+    }
+    steps = 2;
+  } else if (card.value === '+4') {
+    const victim = game.players[nextUnoSeatIdx(game, 1)];
+    for (let k = 0; k < 4; k++) {
+      const c = drawUnoCard(game);
+      if (c && victim) victim.hand.push(c);
+    }
+    steps = 2;
+  }
+
+  game.currentTurnIdx = nextUnoSeatIdx(game, steps);
+  startUnoTurnClock(roomCode);
+  if (statusMsg) {
+    emitUnoSnapshot(roomCode, { statusMsg });
+  }
+}
+
+function unoDrawAction(roomCode, playerIdx, autoTimeout = false) {
+  const game = unoGames[roomCode];
+  if (!game || !game.gameActive) return;
+  if (playerIdx !== game.currentTurnIdx) return;
+
+  const player = game.players[playerIdx];
+  if (!player) return;
+
+  const drawn = drawUnoCard(game);
+  if (drawn) {
+    player.hand.push(drawn);
+    player.saidUno = false;
+  }
+
+  if (!autoTimeout && drawn && canPlayUnoCard(game, drawn)) {
+    emitUnoSnapshot(roomCode, { statusMsg: 'کارتێکی گونجاو ڕاکێشرا!' });
+    return;
+  }
+
+  game.currentTurnIdx = nextUnoSeatIdx(game, 1);
+  startUnoTurnClock(roomCode);
+}
+
+function unoBotStep(roomCode) {
+  const game = unoGames[roomCode];
+  if (!game || !game.gameActive) return;
+  const bot = game.players[game.currentTurnIdx];
+  if (!bot || !bot.isBot) return;
+
+  const playable = [];
+  bot.hand.forEach((c, idx) => {
+    if (canPlayUnoCard(game, c)) playable.push(idx);
+  });
+
+  if (playable.length > 0) {
+    playable.sort((a, b) => bot.hand[b].points - bot.hand[a].points);
+    const chosenIdx = playable[0];
+    const chosenCard = bot.hand[chosenIdx];
+    let bestColor = 'red';
+    if (chosenCard.color === 'wild') {
+      const counts = { red: 0, blue: 0, green: 0, yellow: 0 };
+      bot.hand.forEach(c => {
+        if (counts[c.color] !== undefined) counts[c.color]++;
+      });
+      bestColor = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+    }
+    unoPlayAction(roomCode, game.currentTurnIdx, chosenIdx, bestColor);
+  } else {
+    const drawn = drawUnoCard(game);
+    if (drawn) {
+      bot.hand.push(drawn);
+      bot.saidUno = false;
+    }
+    if (drawn && canPlayUnoCard(game, drawn)) {
+      const randColor = UNO_COLORS[Math.floor(Math.random() * UNO_COLORS.length)];
+      unoPlayAction(roomCode, game.currentTurnIdx, bot.hand.length - 1, randColor);
+    } else {
+      game.currentTurnIdx = nextUnoSeatIdx(game, 1);
+      startUnoTurnClock(roomCode);
+    }
+  }
+}
+
 io.on('connection', (socket) => {
   // سیستەمی ئۆنلاینی دامەی کوردی
   socket.on('dama_create_room', () => {
@@ -1389,30 +1737,147 @@ io.on('connection', (socket) => {
   });
 
   // ==========================================
-  // --- بەشی یاریی ئۆنۆی کوردی + مایک (UNO) ---
+  // --- بەشی یاریی ئۆنۆی کوردی (UNO) ---
   // ==========================================
-  socket.on('uno_join_room', ({ name, mode, roomType, customCode }) => {
-    const selectedMode = (mode === 2) ? 2 : 4;
-    const finalName = (name && name.trim()) ? name.trim() : 'یاریزان';
-    const isPrivate = (roomType === 'private');
-    const roomCode = (isPrivate && customCode)
-      ? 'UNO-' + customCode.trim().toUpperCase()
-      : 'UNO-PUBLIC-' + selectedMode;
+  socket.on('uno-join', ({ room, name, seats }) => {
+    if (!room) return;
+    const targetSeats = (seats === 4) ? 4 : 2;
+    const cleanName = (name && name.trim()) ? name.trim() : 'یاریزان';
 
-    socket.join(roomCode);
-    socket.unoRoom = roomCode;
-    socket.unoName = finalName;
-    socket.unoMode = selectedMode;
+    if (socket.unoRoom && socket.unoRoom !== room && unoGames[socket.unoRoom]) {
+      const prevGame = unoGames[socket.unoRoom];
+      prevGame.players = prevGame.players.filter(p => p.socketId !== socket.id);
+      socket.leave(socket.unoRoom);
+      emitUnoSnapshot(socket.unoRoom);
+    }
 
-    const roomSockets = io.sockets.adapter.rooms.get(roomCode);
-    const currentCount = roomSockets ? roomSockets.size : 1;
+    socket.join(room);
+    socket.unoRoom = room;
 
-    io.to(roomCode).emit('uno_waiting_status', {
-      roomId: roomCode,
-      currentCount: currentCount,
-      maxPlayers: selectedMode,
-      secondsLeft: 30
-    });
+    if (!unoGames[room] || (!unoGames[room].gameActive && unoGames[room].players.filter(p => !p.isBot && !p.waiting).length === 0)) {
+      stopUnoTimers(unoGames[room]);
+      unoGames[room] = {
+        roomCode: room,
+        targetSeats: targetSeats,
+        started: false,
+        gameActive: false,
+        players: [],
+        deck: [],
+        discardPile: [],
+        currentColor: 'red',
+        currentTurnIdx: 0,
+        direction: 1,
+        turnSeconds: 30,
+        waitSeconds: 30,
+        waitInterval: null,
+        turnInterval: null,
+        botTimeout: null
+      };
+    }
+
+    const game = unoGames[room];
+    const existingIdx = game.players.findIndex(p => p.socketId === socket.id);
+    if (existingIdx === -1) {
+      const humanCount = game.players.filter(p => !p.isBot).length;
+      if (humanCount < game.targetSeats) {
+        game.players.unshift({
+          id: game.players.length,
+          socketId: socket.id,
+          name: cleanName,
+          isBot: false,
+          waiting: false,
+          hand: [],
+          roundsWon: 0,
+          saidUno: false
+        });
+        game.players.forEach((p, i) => { p.id = i; });
+      }
+    } else {
+      game.players[existingIdx].name = cleanName;
+    }
+
+    const realHumans = game.players.filter(p => !p.isBot && !p.waiting);
+    if (realHumans.length >= game.targetSeats) {
+      finalizeUnoLobbyToMatch(room);
+    } else if (!game.started) {
+      startUnoWaitingCountdown(room);
+    } else {
+      emitUnoSnapshot(room);
+    }
+  });
+
+  socket.on('uno-leave', ({ room }) => {
+    const targetRoom = room || socket.unoRoom;
+    if (!targetRoom) return;
+    socket.leave(targetRoom);
+    const game = unoGames[targetRoom];
+    if (game) {
+      const idx = game.players.findIndex(p => p.socketId === socket.id);
+      if (idx !== -1) {
+        game.players[idx].isBot = true;
+        game.players[idx].name = 'ڕۆبۆت';
+        game.players[idx].socketId = null;
+      }
+      const remainingHumans = game.players.filter(p => !p.isBot && p.socketId);
+      if (remainingHumans.length === 0) {
+        stopUnoTimers(game);
+        delete unoGames[targetRoom];
+      } else {
+        emitUnoSnapshot(targetRoom);
+      }
+    }
+    if (socket.unoRoom === targetRoom) socket.unoRoom = null;
+  });
+
+  socket.on('uno-play-card', ({ room, cardIdx, chosenColor }) => {
+    const targetRoom = room || socket.unoRoom;
+    const game = unoGames[targetRoom];
+    if (!game || !game.gameActive) return;
+    const pIdx = game.players.findIndex(p => p.socketId === socket.id);
+    if (pIdx === -1) return;
+    unoPlayAction(targetRoom, pIdx, cardIdx, chosenColor);
+  });
+
+  socket.on('uno-draw-card', ({ room }) => {
+    const targetRoom = room || socket.unoRoom;
+    const game = unoGames[targetRoom];
+    if (!game || !game.gameActive) return;
+    const pIdx = game.players.findIndex(p => p.socketId === socket.id);
+    if (pIdx === -1) return;
+    unoDrawAction(targetRoom, pIdx, false);
+  });
+
+  socket.on('uno-say-uno', ({ room }) => {
+    const targetRoom = room || socket.unoRoom;
+    const game = unoGames[targetRoom];
+    if (!game || !game.gameActive) return;
+    const player = game.players.find(p => p.socketId === socket.id);
+    if (player && player.hand.length === 2) {
+      player.saidUno = true;
+      emitUnoSnapshot(targetRoom);
+    }
+  });
+
+  socket.on('uno-fill-bots', ({ room }) => {
+    const targetRoom = room || socket.unoRoom;
+    if (unoGames[targetRoom]) {
+      finalizeUnoLobbyToMatch(targetRoom);
+    }
+  });
+
+  socket.on('uno-next-round', ({ room }) => {
+    const targetRoom = room || socket.unoRoom;
+    if (unoGames[targetRoom]) {
+      startUnoRound(targetRoom);
+    }
+  });
+
+  socket.on('uno-reset-room', ({ room }) => {
+    const targetRoom = room || socket.unoRoom;
+    if (targetRoom && unoGames[targetRoom]) {
+      stopUnoTimers(unoGames[targetRoom]);
+      delete unoGames[targetRoom];
+    }
   });
 
   socket.on('uno-voice-join', ({ room }) => {
@@ -1448,10 +1913,25 @@ io.on('connection', (socket) => {
   });
 
   socket.on('disconnect', () => {
-    // یاریزانەکە ناکاتە بۆت بە هەمیشەیی مەگەر ٣ نۆرە لەسەر یەک بفەوتێنێت
-    const uRoom = socket.data.unoVoiceRoom || socket.unoRoom;
+    const uRoom = socket.unoRoom || socket.data.unoVoiceRoom;
     if (uRoom) {
       socket.to(uRoom).emit('uno-voice-leave', socket.id);
+      const game = unoGames[uRoom];
+      if (game) {
+        const idx = game.players.findIndex(p => p.socketId === socket.id);
+        if (idx !== -1 && !game.players[idx].isBot) {
+          game.players[idx].isBot = true;
+          game.players[idx].name = 'ڕۆبۆت';
+          game.players[idx].socketId = null;
+        }
+        const remainingHumans = game.players.filter(p => !p.isBot && p.socketId);
+        if (remainingHumans.length === 0) {
+          stopUnoTimers(game);
+          delete unoGames[uRoom];
+        } else {
+          emitUnoSnapshot(uRoom);
+        }
+      }
     }
   });
 });
