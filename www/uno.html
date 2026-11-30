@@ -11,7 +11,7 @@
       padding: 0;
       user-select: none;
       -webkit-user-select: none;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: Tahoma, Arial, 'Noto Naskh Arabic', system-ui, sans-serif;
     }
     html, body {
       width: 100%;
@@ -233,7 +233,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 8px;
       min-width: 0;
     }
     .status-strip {
@@ -277,9 +277,10 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 16px;
+      gap: 20px;
     }
 
+    /* کارتەکانی دەست */
     .uno-card {
       width: 56px;
       height: 82px;
@@ -294,6 +295,25 @@
       transition: transform 0.16s ease, box-shadow 0.16s ease, margin 0.16s ease;
       flex-shrink: 0;
     }
+
+    /* گەورەکردنی کارتی کۆگا و کارتی ناوەڕاستی مێز */
+    .piles-row .uno-card {
+      width: 72px;
+      height: 106px;
+      border-radius: 12px;
+      padding: 5px;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.8), inset 0 1px 2px rgba(255, 255, 255, 0.95);
+    }
+    .piles-row .card-center-val {
+      font-size: 25px;
+    }
+    .piles-row .card-corner {
+      font-size: 11px;
+    }
+    .piles-row .deck-label {
+      font-size: 16px;
+    }
+
     .uno-card-inner {
       width: 100%;
       height: 100%;
@@ -347,7 +367,7 @@
 
     .deck-pile {
       cursor: pointer;
-      border: 2px solid rgba(251, 191, 36, 0.65);
+      border: 2px solid rgba(251, 191, 36, 0.75);
     }
     .deck-pile .uno-card-inner { background: radial-gradient(circle, #1f2937 0%, #090d16 100%); }
     .deck-pile .uno-card-inner::before {
@@ -365,12 +385,12 @@
     }
     .deck-count {
       position: absolute;
-      bottom: -17px;
-      font-size: 10px;
+      bottom: -18px;
+      font-size: 10.5px;
       font-weight: 800;
       color: #ffffff;
-      background: rgba(0,0,0,0.75);
-      padding: 1.5px 7px;
+      background: rgba(0,0,0,0.78);
+      padding: 2px 8px;
       border-radius: 999px;
       white-space: nowrap;
     }
@@ -379,13 +399,13 @@
       display: flex;
       align-items: center;
       gap: 5px;
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 800;
-      background: rgba(0, 0, 0, 0.75);
-      padding: 3px 10px;
+      background: rgba(0, 0, 0, 0.78);
+      padding: 3px 11px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.25);
-      margin-top: 8px;
+      margin-top: 10px;
     }
     .color-dot {
       width: 12px;
@@ -430,10 +450,18 @@
       font-size: 11.5px;
       font-weight: 900;
       cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .uno-shout-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      border-color: rgba(255, 255, 255, 0.2);
+      box-shadow: none;
     }
     .uno-shout-btn.called {
       background: linear-gradient(135deg, #16a34a, #15803d);
       border-color: #86efac;
+      opacity: 1;
     }
     .draw-action-btn {
       background: linear-gradient(135deg, #f59e0b, #d97706);
@@ -483,7 +511,9 @@
       .top-bar { padding: 4px 10px; }
       .pill-btn, .score-pill { padding: 3px 8px; font-size: 10.5px; }
       .uno-card { width: 44px; height: 66px; padding: 3px; }
+      .piles-row .uno-card { width: 58px; height: 86px; }
       .card-center-val { font-size: 15px; }
+      .piles-row .card-center-val { font-size: 20px; }
       .card-corner { font-size: 8px; }
       .bot-box { padding: 3px 7px; min-width: 82px; }
       .bot-name { font-size: 10px; }
@@ -529,8 +559,8 @@
     }
     .name-input-box {
       width: 100%;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1.5px solid rgba(251, 191, 36, 0.55);
+      background: rgba(255, 255, 255, 0.1);
+      border: 1.5px solid rgba(251, 191, 36, 0.65);
       border-radius: 13px;
       padding: 11px 12px;
       color: #ffffff;
@@ -539,6 +569,8 @@
       text-align: center;
       outline: none;
       margin-bottom: 12px;
+      user-select: text;
+      -webkit-user-select: text;
     }
     .wait-counter-big {
       font-size: 30px;
@@ -607,6 +639,7 @@
       font-size: 13.5px;
       font-weight: 800;
       cursor: pointer;
+      margin-top: 8px;
     }
   </style>
 </head>
@@ -651,8 +684,8 @@
 
       <div class="top-bar">
         <div class="top-left">
-          <a href="games.html" class="pill-btn">➔ هۆڵی یارییەکان</a>
-          <span class="game-badge">ئۆنۆی کوردی</span>
+          <a href="games.html" class="pill-btn">➔ گەڕانەوە</a>
+          <span class="game-badge">ئۆنۆ</span>
         </div>
         <div class="top-right">
           <button type="button" class="pill-btn" id="micToggleBtn">🎙️ مایک: داخراو</button>
@@ -699,7 +732,7 @@
         <div class="player-controls">
           <span class="player-tag" id="playerLabel">تۆ (0 کارت)</span>
           <button type="button" class="draw-action-btn" id="drawBtn">کارت ڕابکێشە (+1)</button>
-          <button type="button" class="uno-shout-btn" id="unoBtn">UNO! هاوار بکە</button>
+          <button type="button" class="uno-shout-btn" id="unoBtn" disabled>UNO! هاوار بکە</button>
         </div>
         <div class="hand-scroll" id="playerHand"></div>
       </div>
@@ -708,7 +741,7 @@
 
   <div class="modal-backdrop" id="startModal">
     <div class="modal-box">
-      <h2>مێزی ئۆنۆی کوردی</h2>
+      <h2>مێزی ئۆنۆ</h2>
       <p>ناوی خۆت بنووسە و ژمارەی یاریزانان هەڵبژێرە؛ یەکەم کەس بگاتە ٥ گەڕ، یارییەکە دەباتەوە.</p>
       <input
         type="text"
@@ -720,6 +753,7 @@
       <div class="mode-grid">
         <button type="button" class="primary-btn" onclick="openWaitingRoom(2)">٢ نەفەری (چاوەڕوانی ٣٠ چرکە)</button>
         <button type="button" class="secondary-btn" onclick="openWaitingRoom(4)">٤ نەفەری — بەرامبەر و چەپ و ڕاست</button>
+        <a href="games.html" class="secondary-btn" style="display:block; text-decoration:none;">➔ گەڕانەوە بۆ هۆڵی یارییەکان</a>
       </div>
     </div>
   </div>
@@ -731,6 +765,7 @@
       <div class="wait-counter-big" id="waitCountdown">30s</div>
       <div class="seats-preview" id="seatsPreview"></div>
       <button type="button" class="primary-btn" onclick="fillBotsAndStartNow()">ئێستا ڕۆبۆت بهێنە و یاری بکە</button>
+      <button type="button" class="secondary-btn" onclick="backToStartFromWaiting()">➔ گەڕانەوە</button>
     </div>
   </div>
 
@@ -752,6 +787,7 @@
       <h2 id="roundTitle">کۆتایی گەڕ</h2>
       <p id="roundDesc"></p>
       <button type="button" class="primary-btn" id="nextRoundBtn">گەڕی داهاتوو</button>
+      <button type="button" class="secondary-btn" onclick="backToStartFromRound()">➔ گەڕانەوە</button>
     </div>
   </div>
 
@@ -811,16 +847,9 @@
     const unoBtn = document.getElementById('unoBtn');
     const playerNameInput = document.getElementById('playerNameInput');
 
-    const savedName = localStorage.getItem('kurdai_uno_player_name');
-    if (savedName && playerNameInput) {
-      playerNameInput.value = savedName;
-    }
-
     function getEnteredPlayerName() {
       const val = (playerNameInput ? playerNameInput.value : '').trim();
-      const finalName = val || 'یاریزان';
-      localStorage.setItem('kurdai_uno_player_name', finalName);
-      return finalName;
+      return val || 'یاریزان';
     }
 
     function clearAllTimers() {
@@ -830,6 +859,19 @@
       waitInterval = null;
       timerInterval = null;
       botTimeout = null;
+    }
+
+    function backToStartFromWaiting() {
+      clearAllTimers();
+      document.getElementById('waitingModal').classList.add('hidden');
+      document.getElementById('startModal').classList.remove('hidden');
+    }
+
+    function backToStartFromRound() {
+      clearAllTimers();
+      gameActive = false;
+      document.getElementById('roundModal').classList.add('hidden');
+      document.getElementById('startModal').classList.remove('hidden');
     }
 
     function openWaitingRoom(numSeats) {
@@ -1041,9 +1083,8 @@
           turnBannerEl.textContent = `سزا! ${player.name} UNOـی نەوت (+2)`;
           playTone(210, 'sawtooth', 0.22, 0.1);
         }
-      } else {
-        player.saidUno = false;
       }
+      player.saidUno = false;
 
       if (player.hand.length === 0) {
         endRound(player);
@@ -1236,7 +1277,10 @@
       playerRoundsWonEl.textContent = me.roundsWon || 0;
       playerLabelEl.textContent = `${me.name} (${me.hand.length} کارت)`;
 
-      if (me.saidUno) {
+      const canCallUno = gameActive && me.hand.length === 2;
+      unoBtn.disabled = !canCallUno;
+
+      if (canCallUno && me.saidUno) {
         unoBtn.classList.add('called');
         unoBtn.textContent = '✓ UNO وترا';
       } else {
@@ -1261,7 +1305,7 @@
     document.getElementById('deckPile').addEventListener('click', () => handlePlayerDraw(false));
     document.getElementById('drawBtn').addEventListener('click', () => handlePlayerDraw(false));
     unoBtn.addEventListener('click', () => {
-      if (!players[0]) return;
+      if (!players[0] || !gameActive || players[0].hand.length !== 2) return;
       players[0].saidUno = true;
       playTone(760, 'sine', 0.12, 0.1);
       renderAll();
@@ -1273,7 +1317,6 @@
       document.getElementById('startModal').classList.remove('hidden');
     });
 
-    // مایک و پەیوەندیی دەنگی بە WebRTC + Socket.IO
     const socket = typeof io === 'function' ? io() : null;
     const micToggleBtn = document.getElementById('micToggleBtn');
     const voiceStatusBadge = document.getElementById('voiceStatusBadge');
