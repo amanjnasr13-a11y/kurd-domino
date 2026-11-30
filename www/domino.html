@@ -10,55 +10,140 @@
     body { background-color: #070d14; color: #fff; overflow: hidden; height: 100vh; direction: rtl; }
 
     #startModal {
-      position: fixed; inset: 0; background: rgba(3, 6, 10, 0.95);
-      display: flex; align-items: center; justify-content: center; z-index: 1000;
+      position: fixed; inset: 0; background: rgba(5, 9, 7, 0.88);
+      backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px;
     }
     .modal-box {
-      background: #111a24; border: 2px solid #23354d; border-radius: 14px;
-      padding: 24px; width: 380px; max-width: 92%; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+      background: linear-gradient(160deg, #16241d, #0c1410);
+      border: 2px solid #f59e0b;
+      border-radius: 20px;
+      padding: 20px;
+      width: 410px;
+      max-width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
       position: relative;
     }
+    .modal-corner-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
     .btn-corner-back {
-      position: absolute; top: 12px; left: 12px;
-      background: #1e293b; color: #94a3b8; border: 1px solid #334e68;
-      padding: 4px 10px; border-radius: 8px; text-decoration: none; font-size: 11px; font-weight: bold;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      padding: 4px 9px;
+      border-radius: 9px;
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
     }
-    .btn-corner-back:hover { color: #fff; background: #334e68; }
+    .btn-corner-back:hover { background: rgba(245, 158, 11, 0.28); }
+    .score-pill {
+      background: rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #f1f5f9;
+    }
 
-    .modal-box h2 { color: #f59e0b; margin-top: 10px; margin-bottom: 14px; font-size: 18px; }
+    .modal-box h2 { color: #fbbf24; margin-bottom: 10px; font-size: 19px; font-weight: 900; }
     .input-box {
-      width: 100%; padding: 10px; background: #070d14; border: 1px solid #334e68;
-      border-radius: 8px; color: #fff; font-size: 13px; margin-bottom: 10px; text-align: center;
+      width: 100%;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1.5px solid rgba(251, 191, 36, 0.65);
+      border-radius: 12px;
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 800;
+      margin-bottom: 10px;
+      text-align: center;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
     }
-    .btn-group { display: flex; gap: 8px; margin-bottom: 12px; }
-    .btn-tab {
-      flex: 1; padding: 8px; background: #182433; border: 1px solid #334e68;
-      color: #94a3b8; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 12px;
-    }
-    .btn-tab.active { background: #f59e0b; color: #000; border-color: #f59e0b; }
-    
-    .room-type-toggle { display: flex; gap: 8px; margin-bottom: 12px; }
+    .mode-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
     .btn-enter {
-      width: 100%; padding: 12px; background: #d97706; color: #fff;
-      border: none; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer;
+      width: 100%;
+      padding: 11px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #090d16;
+      border: none;
+      border-radius: 13px;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .btn-secondary-enter {
+      width: 100%;
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 13px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
     }
 
     /* شاشەی چاوەڕوانی ئۆنلاین */
     #waitingOverlay {
-      display: none; position: fixed; inset: 0; background: rgba(5, 10, 18, 0.92);
-      z-index: 2500; align-items: center; justify-content: center; flex-direction: column; text-align: center; padding: 20px;
+      display: none; position: fixed; inset: 0; background: rgba(5, 9, 7, 0.88);
+      backdrop-filter: blur(6px);
+      z-index: 2500; align-items: center; justify-content: center; flex-direction: column; text-align: center; padding: 16px;
     }
     .wait-card {
-      background: #111a24; border: 2px solid #f59e0b; border-radius: 16px; padding: 24px; max-width: 360px; width: 100%;
+      background: linear-gradient(160deg, #16241d, #0c1410);
+      border: 2px solid #f59e0b;
+      border-radius: 20px;
+      padding: 20px;
+      max-width: 410px;
+      width: 100%;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
     }
-    .wait-card h3 { color: #f59e0b; margin-bottom: 10px; font-size: 17px; }
-    .wait-card p { color: #cbd5e1; font-size: 13px; margin-bottom: 14px; line-height: 1.6; }
-    .wait-timer { font-size: 28px; font-weight: bold; color: #22c55e; margin-bottom: 14px; }
+    .wait-card h3 { color: #fbbf24; margin-bottom: 8px; font-size: 18px; font-weight: 900; }
+    .wait-card p { color: #cbd5e1; font-size: 12.5px; margin-bottom: 12px; line-height: 1.6; }
+    .wait-timer {
+      font-size: 28px;
+      font-weight: 900;
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      display: inline-block;
+      padding: 4px 16px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+      font-variant-numeric: tabular-nums;
+    }
     .btn-share-link {
-      background: #0284c7; color: #fff; border: none; padding: 9px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 12px; margin-bottom: 8px; width: 100%;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 10px 14px;
+      border-radius: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 13px;
+      margin-bottom: 8px;
+      width: 100%;
     }
     .btn-start-bots {
-      background: #16a34a; color: #fff; border: none; padding: 9px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 12px; width: 100%;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #090d16;
+      border: none;
+      padding: 11px 14px;
+      border-radius: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      font-size: 13.5px;
+      width: 100%;
     }
 
     #matchOverModal {
@@ -85,9 +170,6 @@
     .scores-text { color: #38bdf8; font-weight: bold; font-size: 11px; }
     .header-title { font-size: 12px; color: #f59e0b; font-weight: bold; }
 
-    /* ====================================================
-       تەختەی دۆمینەی ئاڵای کوردستان بە چوارچێوەی دار و قەراغی زێڕین
-       ==================================================== */
     #tableArea {
       flex: 1;
       position: relative;
@@ -149,7 +231,6 @@
     .seat-count { position: relative; font-weight: bold; font-size: 10px; color: #f59e0b; z-index: 2; }
     .seat-name { font-size: 9.5px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 88px; }
 
-    /* شوێنی دانیشتنەکان: راست (1)، سەرەوە بەرامبەر (2)، چەپ (3) */
     #seat-1 { right: 8px; top: 52%; transform: translateY(-50%); }
     #seat-2 { top: 8px; left: 50%; transform: translateX(-50%); flex-direction: row; gap: 6px; padding: 3px 10px; max-width: 185px; }
     #seat-2 .timer-ring-box { margin-bottom: 0; width: 22px; height: 22px; }
@@ -201,38 +282,35 @@
 </head>
 <body>
 
+  <!-- پەنجەرەی سادەی چوونە ژوور وەک ئۆنۆ -->
   <div id="startModal">
     <div class="modal-box">
-      <a href="index.html" class="btn-corner-back">⬅ گەڕانەوە بۆ KurdAI</a>
-      <h2>چایخانەی کۆردەواری (101)</h2>
-      <input type="text" id="playerName" class="input-box" placeholder="ناوی خۆت بنووسە..." maxlength="20">
-      
-      <div class="btn-group">
-        <button id="mode2" class="btn-tab" onclick="setMode(2)">٢ نەفەری 👤</button>
-        <button id="mode4" class="btn-tab active" onclick="setMode(4)">٤ نەفەری 👥</button>
+      <div class="modal-corner-top">
+        <a href="games.html" class="btn-corner-back">➔ گەڕانەوە</a>
+        <span class="score-pill">101 خاڵ • 15 چرکە</span>
       </div>
-
-      <div class="room-type-toggle">
-        <button id="tabPublic" class="btn-tab active" onclick="setRoomType('public')">🌍 ژووری گشتی (ئۆنلاین + بۆت)</button>
-        <button id="tabPrivate" class="btn-tab" onclick="setRoomType('private')">🔒 ژووری تایبەت بە هاوڕێ</button>
+      <h2>چوونە ژووری دۆمینە</h2>
+      <input type="text" id="playerName" class="input-box" placeholder="ناوی تۆ" maxlength="20">
+      <input type="text" id="customRoomCode" class="input-box" placeholder="کۆدی ژوور (بۆ نموونە: 111)" maxlength="16" style="text-transform: uppercase;">
+      <div class="mode-grid">
+        <button class="btn-enter" onclick="joinDominoSimple(2)">چوونە ژوور — ٢ نەفەری</button>
+        <button class="btn-secondary-enter" onclick="joinDominoSimple(4)">چوونە ژوور — ٤ نەفەری</button>
       </div>
-
-      <div id="privateCodeBox" style="display: none; margin-bottom: 10px;">
-        <input type="text" id="customRoomCode" class="input-box" placeholder="کۆدی ژوور بنووسە (بۆ نموونە: KURD1)" style="text-transform: uppercase;">
-      </div>
-
-      <button class="btn-enter" onclick="startGame()">چوونە ناو مێزی دۆمینە ⬅</button>
     </div>
   </div>
 
-  <!-- شاشەی چاوەڕوانی بۆ هاتنی هاوڕێکانت پێش ئەوەی ببێتە ڕۆبۆت -->
+  <!-- شاشەی چاوەڕوانی -->
   <div id="waitingOverlay">
     <div class="wait-card">
-      <h3>⏳ چاوەڕێی هاتنی یاریزانی ئۆنلاینین...</h3>
-      <p id="waitRoomInfo">ژوور ئامادەیە! لینکەکە بنێرە بۆ هاوڕێکەت تا بێتە بەرامبەرت، ئەگەر کەس نەهات خۆکارانە دەبێتە ڕۆبۆت.</p>
-      <div class="wait-timer" id="waitCountdown">12</div>
-      <button class="btn-share-link" onclick="copyInviteLink()">📋 کۆپیکردنی لینکی یاری بۆ هاوڕێکەت</button>
-      <button class="btn-start-bots" onclick="forceStartWithBots()">🤖 یەکسەر دەستپێبکە لەگەڵ ڕۆبۆت</button>
+      <div class="modal-corner-top">
+        <button type="button" class="btn-corner-back" onclick="location.reload()">➔ گەڕانەوە</button>
+        <span class="score-pill" id="waitRoomTag">دۆمینە</span>
+      </div>
+      <h3>چاوەڕوانیکردنی یاریزان...</h3>
+      <p id="waitRoomInfo">چاوەڕێی هاتنی یاریزانان دەکات...</p>
+      <div class="wait-timer" id="waitCountdown">30</div>
+      <button class="btn-share-link" onclick="copyInviteLink()">📋 کۆپیکردنی لینکی ژوور بۆ هاوڕێ</button>
+      <button class="btn-start-bots" onclick="forceStartWithBots()">دەستپێکردن بە ڕۆبۆت بۆ جێگە بەتاڵەکان</button>
     </div>
   </div>
 
@@ -264,16 +342,15 @@
 
   <div id="gameContainer">
     <header>
-      <a href="index.html" class="btn-back-kurdai">گەڕانەوە بۆ یارییەکان</a>
+      <a href="games.html" class="btn-back-kurdai">➔ گەڕانەوە</a>
       <div class="header-center">
         <div class="room-badge" id="roomDisplay" onclick="copyInviteLink()" title="کلیک بکە بۆ کۆپیکردنی لینک">ژوور: #101 📋</div>
         <div class="scores-text" id="scoreDisplay">ئێمە: ٠ | ئەوان: ٠</div>
       </div>
-      <div class="header-title">چایخانەی کۆردەواری (101) خاڵ</div>
+      <div class="header-title">دۆمینە (101) خاڵ</div>
     </header>
 
     <div id="tableArea">
-      <!-- خۆری زێڕینی ٢١ تیشکی ئاڵای کوردستان لە ناوەڕاستی مێزەکە -->
       <svg class="kurdistan-table-sun" viewBox="0 0 200 200" aria-hidden="true">
         <defs>
           <radialGradient id="kurdSunGold" cx="45%" cy="40%" r="60%">
@@ -285,7 +362,6 @@
         <polygon id="kurdSunStar" fill="url(#kurdSunGold)" stroke="#9a670d" stroke-width="0.8"/>
       </svg>
 
-      <!-- دەستە ڕاست (تەنها لە ٤ نەفەری) -->
       <div id="seat-1" class="player-seat">
         <div class="timer-ring-box">
           <svg class="timer-svg" width="38" height="38" viewBox="0 0 36 36">
@@ -297,7 +373,6 @@
         <div id="name-1" class="seat-name">وەستا حەمە</div>
       </div>
 
-      <!-- سەرەوە بەرامبەر (لە ٢ نەفەری ڕکابەرەکەت لێرەیە، لە ٤ نەفەری شەریکەکەت لێرەیە) -->
       <div id="seat-2" class="player-seat">
         <div class="timer-ring-box">
           <svg class="timer-svg" width="38" height="38" viewBox="0 0 36 36">
@@ -309,7 +384,6 @@
         <div id="name-2" class="seat-name">وەستا سەردار</div>
       </div>
 
-      <!-- دەستە چەپ (تەنها لە ٤ نەفەری) -->
       <div id="seat-3" class="player-seat">
         <div class="timer-ring-box">
           <svg class="timer-svg" width="38" height="38" viewBox="0 0 36 36">
@@ -342,7 +416,6 @@
   </div>
 
   <script>
-    // دروستکردنی خۆری ٢١ تیشکی ئاڵای کوردستان بە وردی لە ناوەڕاستی مێزەکە
     (function drawKurdistanSun() {
       const star = document.getElementById('kurdSunStar');
       if (!star) return;
@@ -382,12 +455,7 @@
     window.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
       const urlRoom = params.get('room');
-      const urlMode = params.get('mode');
-      if (urlMode === '2' || urlMode === '4') {
-        setMode(Number(urlMode));
-      }
       if (urlRoom) {
-        setRoomType('private');
         document.getElementById('customRoomCode').value = urlRoom.toUpperCase();
       }
     });
@@ -397,7 +465,7 @@
       const baseUrl = window.location.origin + window.location.pathname;
       const inviteUrl = code ? `${baseUrl}?mode=${selectedMode}&room=${code}` : `${baseUrl}?mode=${selectedMode}`;
       navigator.clipboard.writeText(inviteUrl).then(() => {
-        alert('✅ لینکی یارییەکە کۆپی کرا! ئێستا بینێرە بۆ هاوڕێکەت تا ڕاستەوخۆ بێتە بەرامبەرت:\n' + inviteUrl);
+        alert('✅ لینکی یارییەکە کۆپی کرا! ئێستا بینێرە بۆ هاوڕێکەت:\n' + inviteUrl);
       }).catch(() => {
         prompt('ئەم لینکە کۆپی بکە و بینێرە بۆ هاوڕێکەت:', inviteUrl);
       });
@@ -593,19 +661,6 @@
       return half;
     }
 
-    function setMode(m) {
-      selectedMode = m;
-      document.getElementById('mode2').classList.toggle('active', m === 2);
-      document.getElementById('mode4').classList.toggle('active', m === 4);
-    }
-
-    function setRoomType(t) {
-      roomType = t;
-      document.getElementById('tabPublic').classList.toggle('active', t === 'public');
-      document.getElementById('tabPrivate').classList.toggle('active', t === 'private');
-      document.getElementById('privateCodeBox').style.display = (t === 'private') ? 'block' : 'none';
-    }
-
     function updatePassButtonVisibility(boneyardCount) {
       const btnPass = document.getElementById('btnPass');
       const btnPull = document.getElementById('btnPull');
@@ -624,29 +679,28 @@
       }
     }
 
-    function startGame() {
+    function joinDominoSimple(mode) {
+      selectedMode = mode;
       const nameInput = document.getElementById('playerName');
-      myName = nameInput.value.trim();
+      myName = nameInput.value.trim() || 'یاریزان';
+      const rawCode = document.getElementById('customRoomCode').value.trim().toUpperCase();
 
-      if (!myName) {
-        alert('تکایە پێش چوونە ژوورەوە ناوی خۆت بنووسە!');
-        nameInput.focus();
-        return;
-      }
+      roomType = rawCode ? 'private' : 'public';
+      const formattedCode = rawCode ? `${mode}P-${rawCode}` : '';
 
       getAudioCtx();
-      const customCode = document.getElementById('customRoomCode').value.trim().toUpperCase();
 
       socket.emit('join_game', {
         name: myName,
         mode: selectedMode,
         roomType: roomType,
-        customCode: customCode
+        customCode: formattedCode
       });
 
       document.getElementById('startModal').style.display = 'none';
       document.getElementById('gameContainer').style.display = 'flex';
       document.getElementById('waitingOverlay').style.display = 'flex';
+      document.getElementById('waitRoomTag').innerText = `${rawCode || 'گشتی'} • ${mode} نەفەری`;
 
       if (selectedMode === 2) {
         document.getElementById('seat-1').style.display = 'none';
@@ -666,10 +720,10 @@
       document.getElementById('waitingOverlay').style.display = 'flex';
       if (data.isPrivate || data.secondsLeft < 0) {
         document.getElementById('waitCountdown').innerText = '∞';
-        document.getElementById('waitRoomInfo').innerText = `ژووری تایبەت #${data.roomId} (${data.currentCount}/${data.maxPlayers} یاریزان) - چاوەڕێی هاتنی هاوڕێکانت دەکات...`;
+        document.getElementById('waitRoomInfo').innerText = `ژوور #${data.roomId} (${data.currentCount}/${data.maxPlayers} یاریزان) — چاوەڕێی هاتنی هاوڕێکانت دەکات...`;
       } else {
         document.getElementById('waitCountdown').innerText = data.secondsLeft;
-        document.getElementById('waitRoomInfo').innerText = `ژووری گشتی #${data.roomId} (${data.currentCount}/${data.maxPlayers} یاریزان) - چاوەڕێی یاریزانی ئۆنلاینین...`;
+        document.getElementById('waitRoomInfo').innerText = `ژووری گشتی #${data.roomId} (${data.currentCount}/${data.maxPlayers} یاریزان) — چاوەڕێی یاریزانی ئۆنلاینین...`;
       }
     });
 
