@@ -13,89 +13,154 @@
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     }
     body {
-      background: #0b1329;
+      background: #070d14;
       color: #fff;
       display: flex;
       flex-direction: column;
       align-items: center;
       min-height: 100vh;
-      padding: 20px;
+      padding: 14px;
     }
+
+    #startModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 9, 7, 0.88);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+    #startModal.hidden { display: none; }
+
+    .modal-box {
+      background: linear-gradient(160deg, #16241d, #0c1410);
+      border: 2px solid #f59e0b;
+      border-radius: 20px;
+      padding: 20px;
+      width: 410px;
+      max-width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+    }
+    .modal-corner-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .btn-corner-back {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      padding: 4px 9px;
+      border-radius: 9px;
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-corner-back:hover { background: rgba(245, 158, 11, 0.28); }
+    .score-pill {
+      background: rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #f1f5f9;
+    }
+    .modal-box h2 {
+      color: #fbbf24;
+      margin-bottom: 10px;
+      font-size: 19px;
+      font-weight: 900;
+    }
+    .input-box {
+      width: 100%;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1.5px solid rgba(251, 191, 36, 0.65);
+      border-radius: 12px;
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 800;
+      margin-bottom: 10px;
+      text-align: center;
+      outline: none;
+    }
+    .mode-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .btn-enter {
+      width: 100%;
+      padding: 11px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #090d16;
+      border: none;
+      border-radius: 13px;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .btn-secondary-enter {
+      width: 100%;
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 13px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
     .header {
       width: 100%;
       max-width: 600px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 15px;
+      margin-bottom: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
     }
     .back-btn {
-      background: #1e293b;
-      color: #f59e0b;
-      border: 1px solid #334155;
-      padding: 8px 16px;
-      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.14);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 6px 12px;
+      border-radius: 9px;
       text-decoration: none;
-      font-weight: bold;
-      transition: 0.2s;
-    }
-    .back-btn:hover { background: #334155; }
-
-    /* مۆدی ژوورەکان و ئۆنلاین */
-    .lobby-panel {
-      background: #151f38;
-      border: 1px solid #334155;
-      padding: 15px;
-      border-radius: 12px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      justify-content: center;
-      align-items: center;
-      max-width: 600px;
-      width: 100%;
-      margin-bottom: 15px;
-    }
-    .lobby-btn {
-      background: #3b82f6;
-      color: white;
-      border: none;
-      padding: 8px 14px;
-      border-radius: 6px;
+      font-weight: 800;
+      font-size: 12px;
       cursor: pointer;
-      font-weight: bold;
-      font-size: 13px;
     }
-    .lobby-btn.gold { background: #f59e0b; color: #0b1329; }
-    .lobby-input {
-      padding: 8px 12px;
-      border-radius: 6px;
-      border: 1px solid #475569;
-      background: #0b1329;
-      color: white;
-      width: 130px;
-      text-align: center;
-      direction: ltr;
-      font-weight: bold;
-    }
+    .back-btn:hover { background: rgba(245, 158, 11, 0.28); }
 
     .status-panel {
-      background: #151f38;
-      border: 1px solid #334155;
-      padding: 12px 20px;
-      border-radius: 12px;
+      background: #111a24;
+      border: 1.5px solid #23354d;
+      padding: 10px 18px;
+      border-radius: 14px;
       display: flex;
-      gap: 25px;
-      margin-bottom: 15px;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+      gap: 20px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.35);
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      max-width: 600px;
+      width: 100%;
     }
-    .score-box { text-align: center; font-size: 14px; }
-    .score-num { font-size: 22px; font-weight: bold; color: #f59e0b; }
-    #turnIndicator { font-weight: bold; color: #38bdf8; }
+    .score-box { text-align: center; font-size: 13px; }
+    .score-num { font-size: 20px; font-weight: 900; color: #f59e0b; }
+    #turnIndicator { font-weight: 800; color: #38bdf8; }
+    #roomStatusText { width: 100%; text-align: center; font-size: 12px; color: #fde68a; }
 
     .board-wrapper {
-      background: #1e293b;
-      padding: 14px;
+      background: #111a24;
+      padding: 12px;
       border-radius: 16px;
       box-shadow: 0 10px 35px rgba(0,0,0,0.7), 0 0 20px rgba(245, 158, 11, 0.2);
       border: 3px solid #f59e0b;
@@ -143,7 +208,6 @@
       transition: background-color 0.2s;
     }
 
-    /* ئاڵای کوردستان */
     .flag-red-light   { background-color: #ef4444; }
     .flag-red-dark    { background-color: #dc2626; }
     .flag-white-light { background-color: #f8fafc; }
@@ -199,18 +263,27 @@
 </head>
 <body>
 
-  <div class="header">
-    <a href="games.html" class="back-btn">⬅ گەڕانەوە بۆ هۆڵی یارییەکان</a>
-    <h2 style="color: #f59e0b;">دامەی ڕەسەنی کوردی</h2>
+  <!-- پەنجەرەی سادەی چوونە ژوور وەک ئۆنۆ و دۆمینە -->
+  <div id="startModal">
+    <div class="modal-box">
+      <div class="modal-corner-top">
+        <a href="games.html" class="btn-corner-back">➔ گەڕانەوە</a>
+        <span class="score-pill">دامە • ٨×٨</span>
+      </div>
+      <h2>چوونە ژووری دامە</h2>
+      <input type="text" id="playerNameInput" class="input-box" placeholder="ناوی تۆ" maxlength="20">
+      <input type="text" id="roomCodeInput" class="input-box" placeholder="کۆدی ژوور (بۆ نموونە: 111)" maxlength="16" style="direction: ltr;">
+      <div class="mode-grid">
+        <button type="button" class="btn-enter" onclick="enterOnlineDama()">چوونە ژوور — ئۆنلاین (بە کۆد)</button>
+        <button type="button" class="btn-secondary-enter" onclick="startVsAI()">یاری لەگەڵ بۆت</button>
+      </div>
+    </div>
   </div>
 
-  <!-- مێنۆی دروستکردنی ژوور و ئۆنلاین -->
-  <div class="lobby-panel">
-    <button class="lobby-btn gold" onclick="startVsAI()">🤖 یاری لەگەڵ بۆت</button>
-    <button class="lobby-btn" onclick="createOnlineRoom()">➕ دروستکردنی ژوور</button>
-    <input type="text" id="roomCodeInput" class="lobby-input" placeholder="کۆدی ژوور">
-    <button class="lobby-btn" style="background:#10b981;" onclick="joinOnlineRoom()">چوونە ژوور</button>
-    <div id="roomStatusText" style="width: 100%; text-align: center; font-size: 13px; color: #38bdf8; margin-top: 5px;">مۆد: یاری لەگەڵ بۆتی ژیر</div>
+  <div class="header">
+    <a href="games.html" class="back-btn">➔ گەڕانەوە</a>
+    <h2 style="color: #f59e0b; font-size: 16px;">دامەی ڕەسەنی کوردی</h2>
+    <button type="button" class="back-btn" onclick="openSetupModal()">ژووری نوێ</button>
   </div>
 
   <div class="status-panel">
@@ -226,6 +299,7 @@
       <div id="p2Name">موورەی بۆت (ڕەش)</div>
       <div id="aiScore" class="score-num">16</div>
     </div>
+    <div id="roomStatusText">مۆد: یاری لەگەڵ بۆتی ژیر</div>
   </div>
 
   <div class="board-wrapper">
@@ -282,10 +356,14 @@
     let validMoves = [];
     let isGameOver = false;
 
-    // بارودۆخی ئۆنلاین
-    let gameMode = 'ai'; // 'ai' یان 'online'
-    let mySide = P_WHITE; // لە ئۆنلایندا یان سپیت یان ڕەش
+    let gameMode = 'ai';
+    let mySide = P_WHITE;
+    let myName = 'یاریزان';
     let currentRoomId = null;
+
+    function openSetupModal() {
+      document.getElementById('startModal').classList.remove('hidden');
+    }
 
     function initGame() {
       boardState = Array(ROWS).fill(null).map(() => Array(COLS).fill(EMPTY));
@@ -306,47 +384,49 @@
     }
 
     function startVsAI() {
+      myName = (document.getElementById('playerNameInput').value || '').trim() || 'یاریزان';
       gameMode = 'ai';
       mySide = P_WHITE;
-      document.getElementById('p1Name').innerText = "موورەی تۆ (سپی)";
-      document.getElementById('p2Name').innerText = "موورەی بۆت (ڕەش)";
+      document.getElementById('startModal').classList.add('hidden');
+      document.getElementById('p1Name').innerText = `${myName} (سپی)`;
+      document.getElementById('p2Name').innerText = "بۆت (ڕەش)";
       document.getElementById('roomStatusText').innerText = "مۆد: یاری لەگەڵ بۆتی ژیر";
       initGame();
     }
 
-    // --- بەشی ژوور و ئۆنلاین ---
-    function createOnlineRoom() {
-      socket.emit('dama_create_room');
+    function enterOnlineDama() {
+      myName = (document.getElementById('playerNameInput').value || '').trim() || 'یاریزان';
+      const code = (document.getElementById('roomCodeInput').value || '').trim().toUpperCase();
+      document.getElementById('startModal').classList.add('hidden');
+      gameMode = 'online';
+
+      if (!code) {
+        socket.emit('dama_create_room');
+      } else {
+        socket.emit('dama_join_room', code);
+      }
     }
 
     socket.on('dama_room_created', ({ roomId, side }) => {
       gameMode = 'online';
       currentRoomId = roomId;
-      mySide = side; // سپی
-      document.getElementById('roomStatusText').innerHTML = `کۆدی ژوورەکەت: <strong style="color:#f59e0b; font-size:16px;">${roomId}</strong> (چاوەڕوانی هاتنەژوورەوەی هاوڕێکەتە...)`;
-      document.getElementById('p1Name').innerText = "تۆ (سپی)";
-      document.getElementById('p2Name').innerText = "هاوڕێکەت (ڕەش)";
+      mySide = side;
+      document.getElementById('roomCodeInput').value = roomId;
+      document.getElementById('roomStatusText').innerHTML = `کۆدی ژوور: <strong style="color:#f59e0b; font-size:14px;">${roomId}</strong> — چاوەڕوانی هاوڕێکەت...`;
+      document.getElementById('p1Name').innerText = `${myName} (سپی)`;
+      document.getElementById('p2Name').innerText = "هاوڕێ (ڕەش)";
       initGame();
     });
-
-    function joinOnlineRoom() {
-      const code = document.getElementById('roomCodeInput').value.trim();
-      if (!code) {
-        alert('تکایە کۆدی ژوور بنووسە!');
-        return;
-      }
-      socket.emit('dama_join_room', code);
-    }
 
     socket.on('dama_game_start', ({ roomId }) => {
       gameMode = 'online';
       currentRoomId = roomId;
       if (mySide !== P_WHITE) {
-        mySide = P_BLACK; // ئەو کەسەی داخڵ بووە دەبێتە ڕەش
-        document.getElementById('p1Name').innerText = "هاوڕێکەت (سپی)";
-        document.getElementById('p2Name').innerText = "تۆ (ڕەش)";
+        mySide = P_BLACK;
+        document.getElementById('p1Name').innerText = "هاوڕێ (سپی)";
+        document.getElementById('p2Name').innerText = `${myName} (ڕەش)`;
       }
-      document.getElementById('roomStatusText').innerHTML = `ژوور: <strong>${roomId}</strong> - یاری دەستی پێکرد!`;
+      document.getElementById('roomStatusText').innerHTML = `ژوور: <strong>${roomId}</strong> — یاری دەستی پێکرد!`;
       initGame();
     });
 
@@ -363,9 +443,11 @@
       startVsAI();
     });
 
-    socket.on('dama_error', (msg) => { alert(msg); });
+    socket.on('dama_error', (msg) => {
+      alert(msg);
+      openSetupModal();
+    });
 
-    // --- ڕەندەرکردنی تەختە ---
     function renderBoard() {
       const boardEl = document.getElementById('board');
       boardEl.innerHTML = '';
@@ -404,7 +486,6 @@
     function handleCellClick(r, c) {
       if (isGameOver) return;
 
-      // ئەگەر نۆرەی یاریزان نەبێت لە ئۆنلاین یان لەگەڵ بۆت
       if (gameMode === 'online' && currentTurn !== mySide) return;
       if (gameMode === 'ai' && currentTurn !== P_WHITE) return;
 
@@ -493,7 +574,6 @@
       return all;
     }
 
-    // یاسای خواردنی تەنیشت و مل مل بەبێ گەڕانەوە بۆ دواوە
     function getCapturesForPiece(bState, r, c) {
       const val = bState[r][c];
       const isKing = Math.abs(val) === 2;
@@ -616,7 +696,6 @@
       return normals;
     }
 
-    // بۆتی Minimax
     function aiPlayTurn() {
       const moves = getAllPossibleMoves(boardState, P_BLACK);
       if (moves.length === 0) {
