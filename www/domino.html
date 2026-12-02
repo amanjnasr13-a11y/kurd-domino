@@ -2,12 +2,12 @@
 <html lang="ckb">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>چایخانەی کۆردەواری (101) خاڵ</title>
   <script src="/socket.io/socket.io.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: 'Segoe UI', Tahoma, sans-serif; }
-    body { background-color: #070d14; color: #fff; overflow: hidden; height: 100vh; direction: rtl; }
+    body { background-color: #070d14; color: #fff; overflow: hidden; height: 100dvh; direction: rtl; }
 
     #startModal {
       position: fixed; inset: 0; background: rgba(5, 9, 7, 0.88);
@@ -162,7 +162,7 @@
       font-size: 15px; font-weight: bold; border-radius: 8px; cursor: pointer;
     }
 
-    #gameContainer { display: none; height: 100vh; flex-direction: column; }
+    #gameContainer { display: none; height: 100dvh; flex-direction: column; }
     header { background: #080e15; padding: 4px 10px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1a2634; z-index: 50; flex-shrink: 0; }
     .btn-back-kurdai { background: #d97706; color: #fff; padding: 3px 8px; border-radius: 12px; text-decoration: none; font-size: 10px; font-weight: bold; border: 1px solid #b45309; }
     .header-center { display: flex; flex-direction: row; align-items: center; gap: 10px; }
@@ -237,7 +237,7 @@
     #seat-2 .seat-name { max-width: 135px; font-size: 10.5px; font-weight: bold; }
     #seat-3 { left: 8px; top: 52%; transform: translateY(-50%); }
 
-    #bottomRackArea { background: #080e15; padding: 4px 8px; display: flex; flex-direction: column; align-items: center; border-top: 1px solid #1a2634; z-index: 40; direction: rtl; flex-shrink: 0; }
+    #bottomRackArea { background: #080e15; padding: 4px 8px calc(6px + env(safe-area-inset-bottom)) 8px; display: flex; flex-direction: column; align-items: center; border-top: 1px solid #1a2634; z-index: 40; direction: rtl; flex-shrink: 0; }
     .action-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
     .action-bar .timer-ring-box { width: 22px; height: 22px; margin-bottom: 0; }
     .btn-action { background: #1e293b; color: #fff; border: 1px solid #475569; padding: 3px 10px; border-radius: 5px; font-weight: bold; cursor: pointer; font-size: 10.5px; }
