@@ -2,7 +2,7 @@
 <html lang="ku" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>ئۆنۆ - KurdAI</title>
   <style>
     * {
@@ -24,7 +24,7 @@
     .table-frame {
       position: relative;
       width: 100vw;
-      height: 100vh;
+      height: 100dvh;
       padding: 8px;
       background:
         repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 2px, transparent 2px, transparent 9px),
@@ -359,7 +359,7 @@
       position: relative;
       z-index: 15;
       width: 100%;
-      padding: 3px 8px 8px 8px;
+      padding: 3px 8px calc(8px + env(safe-area-inset-bottom)) 8px;
       background: linear-gradient(to top, rgba(7, 13, 10, 0.94), rgba(7, 13, 10, 0.35), transparent);
       display: flex;
       flex-direction: column;
