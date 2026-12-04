@@ -1002,39 +1002,60 @@
       });
     }
 
-    // مایکی دەنگی WebRTC
+    // مایکی دەنگی WebRTC بۆ ئۆنۆ
     const micToggleBtn = document.getElementById('micToggleBtn');
     const voiceStatusBadge = document.getElementById('voiceStatusBadge');
     let localStream = null;
     let micEnabled = false;
     const peerConnections = {};
     const remoteAudios = {};
-    const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+    const rtcConfig = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    };
+
+    function getUnoVoiceRoom() {
+      return (typeof activeRoom !== 'undefined' && activeRoom)
+        || (typeof currentRoom !== 'undefined' && currentRoom)
+        || null;
+    }
 
     async function toggleMicrophone() {
+      const room = getUnoVoiceRoom();
       if (!micEnabled) {
         try {
-          if (!localStream) localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          if (!localStream) {
+            localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          }
           localStream.getAudioTracks().forEach(t => (t.enabled = true));
           micEnabled = true;
-          micToggleBtn.textContent = '🎙️ مایک: کراوە';
-          if (socket) socket.emit('uno-voice-join', { room: activeRoom });
+          if (micToggleBtn) micToggleBtn.textContent = '🎙️ مایک: کراوە';
+          if (socket && room) socket.emit('uno-voice-join', { room });
         } catch (_) {
           alert('مۆڵەتی مایکرۆفۆن نەدرا.');
         }
       } else {
-        if (localStream) localStream.getAudioTracks().forEach(t => (t.enabled = false));
+        if (localStream) {
+          localStream.getAudioTracks().forEach(t => (t.enabled = false));
+        }
         micEnabled = false;
-        micToggleBtn.textContent = '🎙️ مایک: داخراو';
+        if (micToggleBtn) micToggleBtn.textContent = '🎙️ مایک: داخراو';
       }
     }
 
     function createPC(peerId) {
       if (peerConnections[peerId]) return peerConnections[peerId];
+      const room = getUnoVoiceRoom();
       const pc = new RTCPeerConnection(rtcConfig);
-      if (localStream) localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+      if (localStream) {
+        localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+      }
       pc.onicecandidate = e => {
-        if (e.candidate && socket) socket.emit('uno-webrtc-ice', { room: activeRoom, to: peerId, candidate: e.candidate });
+        if (e.candidate && socket) {
+          socket.emit('uno-webrtc-ice', { room, to: peerId, candidate: e.candidate });
+        }
       };
       pc.ontrack = e => {
         let aud = remoteAudios[peerId];
@@ -1046,7 +1067,8 @@
           remoteAudios[peerId] = aud;
         }
         aud.srcObject = e.streams[0];
-        voiceStatusBadge.style.display = 'inline-flex';
+        aud.play().catch(() => {});
+        if (voiceStatusBadge) voiceStatusBadge.style.display = 'inline-flex';
       };
       peerConnections[peerId] = pc;
       return pc;
@@ -1054,25 +1076,43 @@
 
     if (socket) {
       socket.on('uno-voice-peers', async peers => {
+        const room = getUnoVoiceRoom();
         for (const pid of peers) {
           const pc = createPC(pid);
           const offer = await pc.createOffer();
           await pc.setLocalDescription(offer);
-          socket.emit('uno-webrtc-offer', { room: activeRoom, to: pid, offer });
+          socket.emit('uno-webrtc-offer', { room, to: pid, offer });
         }
       });
+
+      socket.on('uno-voice-peer-joined', async ({ peerId }) => {
+        if (!micEnabled || !localStream || !peerId) return;
+        const room = getUnoVoiceRoom();
+        const pc = createPC(peerId);
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        socket.emit('uno-webrtc-offer', { room, to: peerId, offer });
+      });
+
       socket.on('uno-webrtc-offer', async ({ from, offer }) => {
+        const room = getUnoVoiceRoom();
         const pc = createPC(from);
         await pc.setRemoteDescription(new RTCSessionDescription(offer));
         const ans = await pc.createAnswer();
         await pc.setLocalDescription(ans);
-        socket.emit('uno-webrtc-answer', { room: activeRoom, to: from, answer: ans });
+        socket.emit('uno-webrtc-answer', { room, to: from, answer: ans });
       });
+
       socket.on('uno-webrtc-answer', async ({ from, answer }) => {
-        if (peerConnections[from]) await peerConnections[from].setRemoteDescription(new RTCSessionDescription(answer));
+        if (peerConnections[from]) {
+          await peerConnections[from].setRemoteDescription(new RTCSessionDescription(answer));
+        }
       });
+
       socket.on('uno-webrtc-ice', async ({ from, candidate }) => {
-        if (peerConnections[from] && candidate) await peerConnections[from].addIceCandidate(new RTCIceCandidate(candidate));
+        if (peerConnections[from] && candidate) {
+          await peerConnections[from].addIceCandidate(new RTCIceCandidate(candidate));
+        }
       });
     }
 

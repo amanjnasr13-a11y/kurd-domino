@@ -1169,7 +1169,7 @@ function handleRoundWin(room, winner, isLock) {
 }
 
 // ==========================================
-// --- بەشی یاریی ئۆنۆی کوردی (سێرڤەر + لۆبی + نۆرە و کاتژمێر) ---
+// --- بەشی یاریی ئۆنۆی کوردی (سێرڤەر + لۆبی + نۆرە و کاتژمێر + دەنگ) ---
 // ==========================================
 const UNO_COLORS = ['red', 'blue', 'green', 'yellow'];
 const UNO_TARGET_ROUNDS = 5;
@@ -1545,7 +1545,37 @@ function unoBotStep(roomCode) {
   }
 }
 
+function attachUnoVoiceEvents(socket) {
+  socket.on('uno-voice-join', ({ room }) => {
+    if (!room) return;
+    socket.join(room);
+    const roomSockets = io.sockets.adapter.rooms.get(room);
+    const peers = roomSockets
+      ? Array.from(roomSockets).filter(id => id !== socket.id)
+      : [];
+    socket.emit('uno-voice-peers', peers);
+    socket.to(room).emit('uno-voice-peer-joined', { peerId: socket.id });
+  });
+
+  socket.on('uno-webrtc-offer', ({ room, to, offer }) => {
+    if (!to || !offer) return;
+    io.to(to).emit('uno-webrtc-offer', { from: socket.id, offer, room });
+  });
+
+  socket.on('uno-webrtc-answer', ({ room, to, answer }) => {
+    if (!to || !answer) return;
+    io.to(to).emit('uno-webrtc-answer', { from: socket.id, answer, room });
+  });
+
+  socket.on('uno-webrtc-ice', ({ room, to, candidate }) => {
+    if (!to || !candidate) return;
+    io.to(to).emit('uno-webrtc-ice', { from: socket.id, candidate, room });
+  });
+}
+
 io.on('connection', (socket) => {
+  attachUnoVoiceEvents(socket);  
+  
   // سیستەمی ئۆنلاینی دامەی کوردی
   socket.on('dama_create_room', () => {
     const roomId = 'DAMA-' + Math.floor(1000 + Math.random() * 9000);
