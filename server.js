@@ -460,10 +460,14 @@ const DEFAULT_PROFESSIONALS = [
   { id: 2, name: 'وەستا کاوە', job: 'میکانیک و فیتەری بزوێنەر', city: 'سلێمانی', phone: '07701111111', bio: 'زیاتر لە ٨ ساڵ ئەزموون لە بزوێنەری بەنزین و دیزڵ', status: 'approved' }
 ];
 
-function getProfessionals() {
+function ensureProsFile() {
   if (!fs.existsSync(PROS_FILE)) {
-    return JSON.parse(JSON.stringify(DEFAULT_PROFESSIONALS));
+    fs.writeFileSync(PROS_FILE, JSON.stringify(DEFAULT_PROFESSIONALS, null, 2), 'utf-8');
   }
+}
+
+function getProfessionals() {
+  ensureProsFile();
   try {
     const data = fs.readFileSync(PROS_FILE, 'utf-8');
     const parsed = JSON.parse(data || '[]');
@@ -478,18 +482,35 @@ function saveProfessionals(list) {
 }
 
 app.get('/api/professionals', (req, res) => {
+  res.set('Cache-Control', 'no-store');
   res.json(getProfessionals());
 });
 
 app.post('/api/professionals', (req, res) => {
   try {
+    const name = String(req.body.name || '').trim();
+    const job = String(req.body.job || '').trim();
+    const city = String(req.body.city || '').trim();
+    const phone = String(req.body.phone || '').trim();
+    const bio = String(req.body.bio || '').trim();
+
+    if (!name || !job || !phone) {
+      return res.status(400).json({ error: 'ناو، پیشە، و ژمارەی مۆبایل پێویستن' });
+    }
+
     const list = getProfessionals();
+    const uniqueId = Date.now() + Math.floor(Math.random() * 1000);
     const newPro = {
-      id: req.body.id || Date.now(),
+      id: uniqueId,
+      name,
+      job,
+      city,
+      phone,
+      bio,
       status: 'pending',
-      createdAt: new Date().toISOString(),
-      ...req.body
+      createdAt: new Date().toISOString()
     };
+
     list.unshift(newPro);
     saveProfessionals(list);
     io.emit('professional_requested', newPro);
@@ -500,13 +521,14 @@ app.post('/api/professionals', (req, res) => {
 });
 
 app.get('/api/admin/professionals', (req, res) => {
+  res.set('Cache-Control', 'no-store');
   res.json(getProfessionals());
 });
 
 app.post('/api/admin/professionals/approve/:id', (req, res) => {
-  const id = Number(req.params.id);
+  const idParam = String(req.params.id || '').trim();
   const list = getProfessionals();
-  const pro = list.find(p => Number(p.id) === id);
+  const pro = list.find(p => String(p.id) === idParam);
   if (pro) {
     pro.status = 'approved';
     saveProfessionals(list);
@@ -516,10 +538,16 @@ app.post('/api/admin/professionals/approve/:id', (req, res) => {
 });
 
 app.delete('/api/admin/professionals/reject/:id', (req, res) => {
-  const id = Number(req.params.id);
-  const list = getProfessionals().filter(p => Number(p.id) !== id);
-  saveProfessionals(list);
-  res.json({ success: true });
+  const idParam = String(req.params.id || '').trim();
+  const currentList = getProfessionals();
+  const nextList = currentList.filter(p => String(p.id) !== idParam);
+
+  if (nextList.length === currentList.length) {
+    return res.status(404).json({ error: 'پیشەوەرەکە نەدۆزرایەوە' });
+  }
+
+  saveProfessionals(nextList);
+  res.json({ success: true, deletedId: idParam });
 });
 
 // ==========================================
