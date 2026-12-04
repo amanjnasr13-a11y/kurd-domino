@@ -1002,7 +1002,7 @@
       });
     }
 
-    // مایکی دەنگی WebRTC بۆ ئۆنۆ
+    // مایکی دەنگی WebRTC بۆ ئۆنۆ (سیستمی دۆمینە)
     const micToggleBtn = document.getElementById('micToggleBtn');
     const voiceStatusBadge = document.getElementById('voiceStatusBadge');
     let localStream = null;
@@ -1016,14 +1016,7 @@
       ]
     };
 
-    function getUnoVoiceRoom() {
-      return (typeof activeRoom !== 'undefined' && activeRoom)
-        || (typeof currentRoom !== 'undefined' && currentRoom)
-        || null;
-    }
-
     async function toggleMicrophone() {
-      const room = getUnoVoiceRoom();
       if (!micEnabled) {
         try {
           if (!localStream) {
@@ -1031,8 +1024,8 @@
           }
           localStream.getAudioTracks().forEach(t => (t.enabled = true));
           micEnabled = true;
-          if (micToggleBtn) micToggleBtn.textContent = '🎙️ مایک: کراوە';
-          if (socket && room) socket.emit('uno-voice-join', { room });
+          if (micToggleBtn) micToggleBtn.textContent = '🔴 مایک: کراوە';
+          if (socket) socket.emit('voice_joined');
         } catch (_) {
           alert('مۆڵەتی مایکرۆفۆن نەدرا.');
         }
@@ -1040,78 +1033,90 @@
         if (localStream) {
           localStream.getAudioTracks().forEach(t => (t.enabled = false));
         }
+        for (const id in peerConnections) {
+          try { peerConnections[id].close(); } catch (_) {}
+          delete peerConnections[id];
+        }
+        if (voiceStatusBadge) voiceStatusBadge.style.display = 'none';
         micEnabled = false;
         if (micToggleBtn) micToggleBtn.textContent = '🎙️ مایک: داخراو';
       }
     }
 
-    function createPC(peerId) {
-      if (peerConnections[peerId]) return peerConnections[peerId];
-      const room = getUnoVoiceRoom();
-      const pc = new RTCPeerConnection(rtcConfig);
-      if (localStream) {
-        localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
-      }
-      pc.onicecandidate = e => {
-        if (e.candidate && socket) {
-          socket.emit('uno-webrtc-ice', { room, to: peerId, candidate: e.candidate });
-        }
-      };
-      pc.ontrack = e => {
-        let aud = remoteAudios[peerId];
-        if (!aud) {
-          aud = document.createElement('audio');
-          aud.autoplay = true;
-          aud.playsInline = true;
-          document.body.appendChild(aud);
-          remoteAudios[peerId] = aud;
-        }
-        aud.srcObject = e.streams[0];
-        aud.play().catch(() => {});
-        if (voiceStatusBadge) voiceStatusBadge.style.display = 'inline-flex';
-      };
-      peerConnections[peerId] = pc;
-      return pc;
-    }
-
     if (socket) {
-      socket.on('uno-voice-peers', async peers => {
-        const room = getUnoVoiceRoom();
-        for (const pid of peers) {
-          const pc = createPC(pid);
-          const offer = await pc.createOffer();
-          await pc.setLocalDescription(offer);
-          socket.emit('uno-webrtc-offer', { room, to: pid, offer });
+      socket.on('voice_user_joined', async ({ socketId }) => {
+        if (!micEnabled || !localStream || !socketId) return;
+        if (peerConnections[socketId]) {
+          try { peerConnections[socketId].close(); } catch (_) {}
+          delete peerConnections[socketId];
         }
-      });
-
-      socket.on('uno-voice-peer-joined', async ({ peerId }) => {
-        if (!micEnabled || !localStream || !peerId) return;
-        const room = getUnoVoiceRoom();
-        const pc = createPC(peerId);
+        const pc = new RTCPeerConnection(rtcConfig);
+        peerConnections[socketId] = pc;
+        localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+        pc.ontrack = (event) => {
+          let aud = remoteAudios[socketId];
+          if (!aud) {
+            aud = document.createElement('audio');
+            aud.autoplay = true;
+            aud.playsInline = true;
+            document.body.appendChild(aud);
+            remoteAudios[socketId] = aud;
+          }
+          aud.srcObject = event.streams[0];
+          aud.play().catch(() => {});
+          if (voiceStatusBadge) voiceStatusBadge.style.display = 'inline-flex';
+        };
+        pc.onicecandidate = (event) => {
+          if (event.candidate) {
+            socket.emit('voice_signal', { to: socketId, candidate: event.candidate });
+          }
+        };
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
-        socket.emit('uno-webrtc-offer', { room, to: peerId, offer });
+        socket.emit('voice_signal', { to: socketId, sdp: offer });
       });
 
-      socket.on('uno-webrtc-offer', async ({ from, offer }) => {
-        const room = getUnoVoiceRoom();
-        const pc = createPC(from);
-        await pc.setRemoteDescription(new RTCSessionDescription(offer));
-        const ans = await pc.createAnswer();
-        await pc.setLocalDescription(ans);
-        socket.emit('uno-webrtc-answer', { room, to: from, answer: ans });
-      });
-
-      socket.on('uno-webrtc-answer', async ({ from, answer }) => {
-        if (peerConnections[from]) {
-          await peerConnections[from].setRemoteDescription(new RTCSessionDescription(answer));
+      socket.on('voice_signal', async ({ from, sdp, candidate }) => {
+        if (!from) return;
+        if (sdp && sdp.type === 'offer' && peerConnections[from]) {
+          try { peerConnections[from].close(); } catch (_) {}
+          delete peerConnections[from];
         }
-      });
-
-      socket.on('uno-webrtc-ice', async ({ from, candidate }) => {
-        if (peerConnections[from] && candidate) {
-          await peerConnections[from].addIceCandidate(new RTCIceCandidate(candidate));
+        let pc = peerConnections[from];
+        if (!pc) {
+          pc = new RTCPeerConnection(rtcConfig);
+          peerConnections[from] = pc;
+          if (localStream) {
+            localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+          }
+          pc.ontrack = (event) => {
+            let aud = remoteAudios[from];
+            if (!aud) {
+              aud = document.createElement('audio');
+              aud.autoplay = true;
+              aud.playsInline = true;
+              document.body.appendChild(aud);
+              remoteAudios[from] = aud;
+            }
+            aud.srcObject = event.streams[0];
+            aud.play().catch(() => {});
+            if (voiceStatusBadge) voiceStatusBadge.style.display = 'inline-flex';
+          };
+          pc.onicecandidate = (event) => {
+            if (event.candidate) {
+              socket.emit('voice_signal', { to: from, candidate: event.candidate });
+            }
+          };
+        }
+        if (sdp) {
+          await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+          if (sdp.type === 'offer') {
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            socket.emit('voice_signal', { to: from, sdp: answer });
+          }
+        } else if (candidate) {
+          await pc.addIceCandidate(new RTCIceCandidate(candidate));
         }
       });
     }
