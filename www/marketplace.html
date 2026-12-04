@@ -1,8 +1,11 @@
 <!DOCTYPE html>
-<html lang="ckb" dir="rtl">
+<html lang="ckb" dir="rtl" translate="no">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="google" content="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>کۆنەبازاڕی دەستی دوو - Kurd AI</title>
   <style>
     * {
@@ -10,188 +13,548 @@
       margin: 0;
       padding: 0;
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
+
+    :root {
+      --bg-main: #0b1320;
+      --bg-card: #111927;
+      --bg-nav: #060b13;
+      --bg-input: #0b1320;
+      --border: #1f2937;
+      --border-light: #374151;
+      --text-main: #ffffff;
+      --text-muted: #9ca3af;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --price: #10b981;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
     body {
-      background-color: #0b1320;
-      color: #ffffff;
-      padding-bottom: 50px;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      padding-bottom: calc(64px + var(--safe-bottom));
+      min-height: 100dvh;
+      line-height: 1.5;
+      overflow-x: hidden;
     }
+
+    body.modal-open {
+      overflow: hidden;
+      touch-action: none;
+    }
+
     .navbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 15px 30px;
-      background-color: #060b13;
-      border-bottom: 1px solid #1f2937;
+      gap: 10px;
+      padding: calc(12px + var(--safe-top)) calc(18px + var(--safe-right)) 12px calc(18px + var(--safe-left));
+      background-color: var(--bg-nav);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
     }
+
     .nav-title {
-      font-size: 20px;
-      font-weight: bold;
-      color: #f59e0b;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
+
     .btn-back {
-      color: #9ca3af;
+      color: var(--text-muted);
       text-decoration: none;
       font-size: 14px;
-      border: 1px solid #374151;
-      padding: 6px 14px;
+      border: 1px solid var(--border-light);
+      padding: 7px 13px;
       border-radius: 8px;
-      transition: 0.2s;
+      transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
+
     .btn-back:hover {
-      background: #1f2937;
-      color: #fff;
+      background: var(--border);
+      color: var(--text-main);
+      border-color: #4b5563;
     }
 
     .container {
       max-width: 1200px;
-      margin: 30px auto;
-      padding: 0 20px;
+      margin: 24px auto;
+      padding-left: calc(16px + var(--safe-left));
+      padding-right: calc(16px + var(--safe-right));
     }
+
     .page-header {
       text-align: center;
-      margin-bottom: 25px;
+      margin-bottom: 22px;
     }
+
     .page-header h1 {
-      font-size: 26px;
-      color: #fff;
+      font-size: clamp(20px, 4vw, 28px);
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .page-header p {
+      color: var(--text-muted);
+      font-size: 14px;
     }
 
     .filter-section {
-      background: #111927;
-      border: 1px solid #1f2937;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 15px 20px;
+      padding: 14px 16px;
       display: flex;
       gap: 12px;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 30px;
+      margin-bottom: 24px;
     }
+
     .search-box {
-      flex: 1 1 250px;
+      flex: 1 1 240px;
+      min-width: 180px;
     }
-    .search-box input, .filter-select {
+
+    /* 16px بۆ ڕێگری لە زوومکردنی خۆکارەی سافاری لە ئایفۆندا */
+    .form-control {
       width: 100%;
-      background: #0b1320;
-      border: 1px solid #374151;
-      color: #fff;
+      background: var(--bg-input);
+      border: 1px solid var(--border-light);
+      color: var(--text-main);
       padding: 10px 14px;
       border-radius: 8px;
-      font-size: 14px;
+      font-size: 16px;
       outline: none;
+      transition: border-color 0.2s;
+      appearance: none;
+      -webkit-appearance: none;
     }
+
+    select.form-control {
+      background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+                        linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+      background-position: calc(14px) calc(1.05em), calc(19px) calc(1.05em);
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+      padding-left: 30px;
+    }
+
+    .form-control:focus {
+      border-color: var(--accent);
+    }
+
     .filter-group {
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
     }
+
     .filter-select {
       width: auto;
-      min-width: 130px;
+      min-width: 140px;
       cursor: pointer;
     }
+
     .btn-add {
-      background: #f59e0b;
-      color: #0b1320;
-      font-weight: bold;
+      background: var(--accent);
+      color: var(--bg-main);
+      font-weight: 700;
       border: none;
-      padding: 10px 18px;
+      padding: 11px 18px;
       border-radius: 8px;
       cursor: pointer;
-      text-decoration: none;
+      font-size: 15px;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
-      transition: 0.2s;
+      transition: background-color 0.2s, transform 0.15s;
+      white-space: nowrap;
     }
+
     .btn-add:hover {
-      background: #d97706;
+      background: var(--accent-hover);
+    }
+
+    .btn-add:active {
+      transform: scale(0.98);
     }
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
       gap: 20px;
     }
+
     .card {
-      background: #111927;
-      border: 1px solid #1f2937;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
       border-radius: 12px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      transition: transform 0.2s, border-color 0.2s;
+      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
     }
+
     .card:hover {
       transform: translateY(-4px);
       border-color: #3b82f6;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
     }
-    .card img {
+
+    .card-img-wrap {
+      position: relative;
       width: 100%;
-      height: 180px;
-      object-fit: cover;
-      background: #1f2937;
+      height: 185px;
+      background: var(--border);
+      cursor: pointer;
+      overflow: hidden;
     }
+
+    .card-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(6, 11, 19, 0.85);
+      color: #e5e7eb;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
     .card-body {
       padding: 15px;
       display: flex;
       flex-direction: column;
       flex-grow: 1;
     }
+
     .card-title {
       font-size: 16px;
-      font-weight: bold;
+      font-weight: 700;
       margin-bottom: 6px;
+      cursor: pointer;
+      word-break: break-word;
     }
+
     .card-price {
-      color: #10b981;
-      font-weight: bold;
+      color: var(--price);
+      font-weight: 700;
       font-size: 15px;
       margin-bottom: 4px;
+      word-break: break-word;
     }
+
     .card-location {
       font-size: 13px;
-      color: #9ca3af;
-      margin-bottom: 12px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
     }
+
+    .card-desc {
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-bottom: 12px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
     .card-actions {
       margin-top: auto;
       display: flex;
       gap: 8px;
+      padding-top: 6px;
     }
+
     .btn-action {
       flex: 1;
       text-align: center;
-      padding: 8px;
+      padding: 10px 8px;
       border-radius: 8px;
       text-decoration: none;
-      font-size: 12px;
-      font-weight: bold;
+      font-size: 13px;
+      font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 4px;
-      transition: 0.2s;
+      transition: background-color 0.2s, color 0.2s;
     }
+
     .btn-call {
-      background: #1f2937;
+      background: var(--border);
       color: #38bdf8;
-      border: 1px solid #374151;
+      border: 1px solid var(--border-light);
     }
+
     .btn-call:hover {
       background: #2563eb;
-      color: #fff;
+      color: var(--text-main);
+      border-color: #2563eb;
     }
+
     .btn-wa {
       background: #064e3b;
       color: #34d399;
       border: 1px solid #059669;
     }
+
     .btn-wa:hover {
       background: #059669;
-      color: #fff;
+      color: var(--text-main);
+    }
+
+    .status-box {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 36px 16px;
+      background: var(--bg-card);
+      border: 1px dashed var(--border-light);
+      border-radius: 12px;
+      color: var(--text-muted);
+    }
+
+    .status-box.error {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    .btn-retry {
+      margin-top: 12px;
+      background: var(--border);
+      color: var(--text-main);
+      border: 1px solid var(--border-light);
+      padding: 9px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .btn-retry:hover {
+      background: var(--border-light);
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 490px;
+      max-height: calc(100dvh - 32px - var(--safe-top) - var(--safe-bottom));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+      margin: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      color: var(--accent);
+      font-size: 18px;
+    }
+
+    .btn-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 22px;
+      cursor: pointer;
+      line-height: 1;
+      padding: 6px;
+      min-width: 36px;
+      min-height: 36px;
+    }
+
+    .btn-close:hover {
+      color: var(--text-main);
+    }
+
+    .modal-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .row-2 {
+      display: flex;
+      gap: 10px;
+    }
+
+    .row-2 > * {
+      flex: 1;
+    }
+
+    .file-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .file-input {
+      padding: 9px;
+      background: var(--bg-input);
+      border: 1px dashed var(--accent);
+      border-radius: 8px;
+      color: var(--text-main);
+      cursor: pointer;
+      font-size: 14px;
+      width: 100%;
+    }
+
+    .preview-box {
+      display: none;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border-light);
+      max-height: 170px;
+      background: var(--bg-input);
+    }
+
+    .preview-box.visible {
+      display: block;
+    }
+
+    .preview-box img {
+      width: 100%;
+      max-height: 170px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .btn-submit {
+      background: var(--accent);
+      color: var(--bg-main);
+      font-weight: 700;
+      border: none;
+      padding: 13px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 6px;
+      font-size: 15px;
+    }
+
+    .btn-submit:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .detail-img {
+      width: 100%;
+      max-height: 260px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      background: var(--border);
+    }
+
+    .detail-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 14px;
+    }
+
+    .detail-desc {
+      color: #d1d5db;
+      font-size: 14px;
+      white-space: pre-line;
+      margin-bottom: 16px;
+      background: var(--bg-input);
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    @media (max-width: 600px) {
+      .navbar {
+        padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) 10px calc(14px + var(--safe-left));
+      }
+
+      .filter-section {
+        padding: 12px;
+      }
+
+      .filter-group {
+        width: 100%;
+      }
+
+      .filter-select {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .btn-add {
+        width: 100%;
+      }
+
+      .row-2 {
+        flex-direction: column;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
     }
   </style>
 </head>
@@ -202,20 +565,19 @@
     <div class="nav-title">Kurd AI - کۆنەبازاڕ</div>
   </header>
 
-  <div class="container">
+  <main class="container">
     <div class="page-header">
       <h1>کۆنەبازاڕی دەستی دوو (Kurd AI Marketplace)</h1>
+      <p>کڕین و فرۆشتنی کاڵای تازە و دەستی دوو بە شێوەی ڕاستەوخۆ</p>
     </div>
 
-    <!-- فلتەر و گەڕان -->
-    <div class="filter-section">
+    <section class="filter-section" aria-label="فلتەر و گەڕان">
       <div class="search-box">
-        <input type="text" id="searchInput" placeholder="🔍 بگەڕێ بەدوای کاڵادا...">
+        <input type="text" id="searchInput" class="form-control" placeholder="🔍 بگەڕێ بەدوای کاڵادا...">
       </div>
 
       <div class="filter-group">
-        <!-- تەنها ٤ پارێزگاکە بە هەڵەبجەوە و بەبێ کەرکووک -->
-        <select class="filter-select" id="cityFilter">
+        <select class="form-control filter-select" id="cityFilter" aria-label="فلتەری شار">
           <option value="">هەموو شارەکان</option>
           <option value="سلێمانی">سلێمانی</option>
           <option value="هەولێر">هەولێر</option>
@@ -223,7 +585,7 @@
           <option value="هەڵەبجە">هەڵەبجە</option>
         </select>
 
-        <select class="filter-select" id="categoryFilter">
+        <select class="form-control filter-select" id="categoryFilter" aria-label="فلتەری بەش">
           <option value="">هەموو بەشەکان</option>
           <option value="ئۆتۆمبێل">ئۆتۆمبێل</option>
           <option value="مۆبایل و تەکنەلۆجیا">مۆبایل و تەکنەلۆجیا</option>
@@ -232,29 +594,28 @@
         </select>
       </div>
 
-      <a href="#" class="btn-add" id="openModalBtn">＋ زیادکردنی کاڵا</a>
-    </div>
+      <button type="button" class="btn-add" id="openModalBtn">＋ زیادکردنی کاڵا</button>
+    </section>
 
-    <!-- پێشانگای کاڵاکان -->
-    <div class="grid" id="itemsGrid">
-      <p style="color: #9ca3af; text-align: center; grid-column: 1 / -1;">چاوەڕێ بکە، کاڵاکان باردەکرێن...</p>
-    </div>
-  </div>
+    <section class="grid" id="itemsGrid" aria-live="polite">
+      <div class="status-box">چاوەڕێ بکە، کاڵاکان باردەکرێن...</div>
+    </section>
+  </main>
 
-  <!-- پەنجەرەی مۆداڵی زیادکردنی کاڵا -->
-  <div id="addModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 1000; align-items: center; justify-content: center; padding: 20px;">
-    <div style="background: #111927; border: 1px solid #374151; border-radius: 12px; width: 100%; max-width: 480px; padding: 25px; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-        <h3 style="margin: 0; color: #f59e0b;">زیادکردنی کاڵای نوێ</h3>
-        <button id="closeModalBtn" style="background: transparent; border: none; color: #9ca3af; font-size: 20px; cursor: pointer;">✕</button>
+  <!-- مۆداڵی زیادکردنی کاڵا -->
+  <div id="addModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 id="addModalTitle">زیادکردنی کاڵای نوێ</h3>
+        <button type="button" id="closeModalBtn" class="btn-close" aria-label="داخستن">✕</button>
       </div>
 
-      <form id="itemForm" style="display: flex; flex-direction: column; gap: 12px;">
-        <input type="text" id="itemTitle" placeholder="ناوی کاڵا (نموونە: ئایفۆن ١٤)" required style="padding: 10px; background: #0b1320; border: 1px solid #374151; border-radius: 8px; color: #fff; outline: none;">
-        
-        <div style="display: flex; gap: 10px;">
-          <input type="text" id="itemPrice" placeholder="نرخ (نموونە: $500 یان 150 هەزار)" required style="flex: 1; padding: 10px; background: #0b1320; border: 1px solid #374151; border-radius: 8px; color: #fff; outline: none;">
-          <select id="itemCity" required style="padding: 10px; background: #0b1320; border: 1px solid #374151; border-radius: 8px; color: #fff; outline: none;">
+      <form id="itemForm" class="modal-form">
+        <input type="text" id="itemTitle" class="form-control" placeholder="ناوی کاڵا (نموونە: ئایفۆن ١٤)" maxlength="120" required>
+
+        <div class="row-2">
+          <input type="text" id="itemPrice" class="form-control" placeholder="نرخ (نموونە: $500 یان 150 هەزار)" maxlength="60" required>
+          <select id="itemCity" class="form-control" required>
             <option value="سلێمانی">سلێمانی</option>
             <option value="هەولێر">هەولێر</option>
             <option value="دهۆک">دهۆک</option>
@@ -262,161 +623,440 @@
           </select>
         </div>
 
-        <select id="itemCategory" required style="padding: 10px; background: #0b1320; border: 1px solid #374151; border-radius: 8px; color: #fff; outline: none;">
+        <select id="itemCategory" class="form-control" required>
           <option value="مۆبایل و تەکنەلۆجیا">مۆبایل و تەکنەلۆجیا</option>
           <option value="ئۆتۆمبێل">ئۆتۆمبێل</option>
           <option value="کەلوپەلی ناوماڵ">کەلوپەلی ناوماڵ</option>
           <option value="کەلوپەلی تر">کەلوپەلی تر</option>
         </select>
 
-        <input type="tel" id="itemPhone" placeholder="ژمارەی مۆبایل (نموونە: 07701234567)" required style="padding: 10px; background: #0b1320; border: 1px solid #374151; border-radius: 8px; color: #fff; outline: none; text-align: left;" dir="ltr">
-        
-        <label style="font-size: 13px; color: #9ca3af; margin-top: 4px;">وێنەی کاڵاکە هەڵبژێرە:</label>
-        <input type="file" id="itemFileInput" accept="image/*" required style="padding: 8px; background: #0b1320; border: 1px dashed #f59e0b; border-radius: 8px; color: #fff; outline: none; cursor: pointer;">
+        <input type="tel" id="itemPhone" class="form-control" placeholder="ژمارەی مۆبایل (نموونە: 07701234567)" maxlength="25" required dir="ltr" style="text-align: left;">
 
-        <button type="submit" id="submitBtn" style="background: #f59e0b; color: #0b1320; font-weight: bold; border: none; padding: 12px; border-radius: 8px; cursor: pointer; margin-top: 10px;">بڵاوکردنەوەی کاڵا</button>
+        <textarea id="itemDesc" class="form-control" rows="3" placeholder="وردەکاریی کاڵا (دۆخ، مۆدێل، شوێنی ورد... ئارەزوومەندانە)" maxlength="600" style="resize: vertical;"></textarea>
+
+        <label for="itemFileInput" class="file-label">وێنەی کاڵاکە هەڵبژێرە:</label>
+        <input type="file" id="itemFileInput" class="file-input" accept="image/*" required>
+
+        <div id="imagePreviewBox" class="preview-box">
+          <img id="imagePreview" alt="پێشبینینی وێنە">
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn-submit">بڵاوکردنەوەی کاڵا</button>
       </form>
     </div>
   </div>
 
+  <!-- مۆداڵی وردەکاری کاڵا -->
+  <div id="detailModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 id="detailTitle">وردەکاری کاڵا</h3>
+        <button type="button" id="closeDetailBtn" class="btn-close" aria-label="داخستن">✕</button>
+      </div>
+      <img id="detailImg" class="detail-img" alt="">
+      <div class="detail-meta">
+        <span id="detailPrice" class="card-price"></span>
+        <span id="detailCity" class="card-location"></span>
+        <span id="detailCat" class="card-location"></span>
+      </div>
+      <div id="detailDesc" class="detail-desc"></div>
+      <div id="detailActions" class="card-actions"></div>
+    </div>
+  </div>
+
   <script>
-    const modal = document.getElementById('addModal');
+    const PLACEHOLDER_IMG = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="250" viewBox="0 0 400 250">' +
+      '<rect width="400" height="250" fill="#1f2937"/>' +
+      '<text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#9ca3af" font-family="sans-serif" font-size="16">بێ وێنە</text>' +
+      '</svg>'
+    );
+
+    const addModal = document.getElementById('addModal');
+    const detailModal = document.getElementById('detailModal');
     const openModalBtn = document.getElementById('openModalBtn');
     const closeModalBtn = document.getElementById('closeModalBtn');
+    const closeDetailBtn = document.getElementById('closeDetailBtn');
     const itemForm = document.getElementById('itemForm');
     const submitBtn = document.getElementById('submitBtn');
+    const fileInput = document.getElementById('itemFileInput');
+    const previewBox = document.getElementById('imagePreviewBox');
+    const previewImg = document.getElementById('imagePreview');
     const searchInput = document.getElementById('searchInput');
     const cityFilter = document.getElementById('cityFilter');
     const categoryFilter = document.getElementById('categoryFilter');
     const grid = document.getElementById('itemsGrid');
 
-    openModalBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      modal.style.display = 'flex';
+    let allItems = [];
+    let compressedDataUrl = '';
+
+    function syncBodyScrollLock() {
+      const anyOpen = addModal.classList.contains('open') || detailModal.classList.contains('open');
+      document.body.classList.toggle('modal-open', anyOpen);
+    }
+
+    function openAddModal() {
+      addModal.classList.add('open');
+      syncBodyScrollLock();
+    }
+
+    function closeAddModal() {
+      addModal.classList.remove('open');
+      syncBodyScrollLock();
+    }
+
+    function closeDetailModal() {
+      detailModal.classList.remove('open');
+      syncBodyScrollLock();
+    }
+
+    openModalBtn.addEventListener('click', openAddModal);
+    closeModalBtn.addEventListener('click', closeAddModal);
+    closeDetailBtn.addEventListener('click', closeDetailModal);
+
+    addModal.addEventListener('click', (e) => {
+      if (e.target === addModal) closeAddModal();
     });
 
-    closeModalBtn.addEventListener('click', () => {
-      modal.style.display = 'none';
+    detailModal.addEventListener('click', (e) => {
+      if (e.target === detailModal) closeDetailModal();
     });
 
-    function renderCard(item) {
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.setAttribute('data-city', item.city);
-      card.setAttribute('data-cat', item.category);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeAddModal();
+        closeDetailModal();
+      }
+    });
 
-      let cleanPhone = (item.phone || '').replace(/[^0-9]/g, '');
-      if (cleanPhone.startsWith('0')) {
-        cleanPhone = '964' + cleanPhone.substring(1);
+    function sanitizeImageSrc(src) {
+      if (typeof src !== 'string') return PLACEHOLDER_IMG;
+      const trimmed = src.trim();
+      if (
+        trimmed.startsWith('data:image/') ||
+        trimmed.startsWith('https://') ||
+        trimmed.startsWith('http://') ||
+        trimmed.startsWith('/')
+      ) {
+        return trimmed;
+      }
+      return PLACEHOLDER_IMG;
+    }
+
+    function formatPhoneLinks(rawPhone) {
+      const digitsOnly = String(rawPhone || '').replace(/[^0-9]/g, '');
+      if (!digitsOnly) return { telHref: '', waHref: '' };
+
+      let intlPhone = digitsOnly;
+      if (intlPhone.startsWith('00')) {
+        intlPhone = intlPhone.slice(2);
+      } else if (intlPhone.startsWith('0') && intlPhone.length >= 10) {
+        intlPhone = '964' + intlPhone.slice(1);
       }
 
-      card.innerHTML = `
-        <img src="${item.img}" alt="${item.title}">
-        <div class="card-body">
-          <div class="card-title">${item.title}</div>
-          <div class="card-price">${item.price}</div>
-          <div class="card-location">📍 ${item.city}</div>
-          <div class="card-actions">
-            <a href="tel:${item.phone}" class="btn-action btn-call">📞 تەلەفۆن</a>
-            <a href="https://wa.me/${cleanPhone}" target="_blank" class="btn-action btn-wa">💬 واتسئەپ</a>
-          </div>
-        </div>
-      `;
+      return {
+        telHref: `tel:+${intlPhone}`,
+        waHref: `https://wa.me/${intlPhone}`
+      };
+    }
 
+    function compressImageFile(file, maxWidth = 900, maxHeight = 900, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('هەڵە لە خوێندنەوەی فایل'));
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('فایلەکە وێنەی دروست نییە'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxWidth || height > maxHeight) {
+              const ratio = Math.min(maxWidth / width, maxHeight / height);
+              width = Math.round(width * ratio);
+              height = Math.round(height * ratio);
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+
+            try {
+              const dataUrl = canvas.toDataURL('image/jpeg', quality);
+              resolve(dataUrl);
+            } catch (err) {
+              resolve(ev.target.result);
+            }
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files[0];
+      compressedDataUrl = '';
+      previewBox.classList.remove('visible');
+      previewImg.removeAttribute('src');
+
+      if (!file) return;
+
+      try {
+        const optimized = await compressImageFile(file);
+        compressedDataUrl = optimized;
+        previewImg.src = optimized;
+        previewBox.classList.add('visible');
+      } catch (err) {
+        alert('کێشەیەک لە وێنەکەدا هەیە، تکایە وێنەیەکی تر هەڵبژێرە.');
+        fileInput.value = '';
+      }
+    });
+
+    function buildActionButtons(phone) {
+      const wrap = document.createElement('div');
+      wrap.className = 'card-actions';
+      const { telHref, waHref } = formatPhoneLinks(phone);
+
+      if (telHref) {
+        const callLink = document.createElement('a');
+        callLink.href = telHref;
+        callLink.className = 'btn-action btn-call';
+        callLink.textContent = '📞 تەلەفۆن';
+        wrap.appendChild(callLink);
+      }
+
+      if (waHref) {
+        const waLink = document.createElement('a');
+        waLink.href = waHref;
+        waLink.target = '_blank';
+        waLink.rel = 'noopener noreferrer';
+        waLink.className = 'btn-action btn-wa';
+        waLink.textContent = '💬 واتسئەپ';
+        wrap.appendChild(waLink);
+      }
+
+      return wrap;
+    }
+
+    function openDetailModal(item) {
+      document.getElementById('detailTitle').textContent = item.title || 'کاڵا';
+      const detailImg = document.getElementById('detailImg');
+      detailImg.src = sanitizeImageSrc(item.img);
+      detailImg.alt = item.title || 'وێنەی کاڵا';
+      detailImg.onerror = () => { detailImg.src = PLACEHOLDER_IMG; };
+
+      document.getElementById('detailPrice').textContent = item.price || '';
+      document.getElementById('detailCity').textContent = `📍 ${item.city || ''}`;
+      document.getElementById('detailCat').textContent = `🗂️ ${item.category || ''}`;
+
+      const descEl = document.getElementById('detailDesc');
+      const cleanDesc = (item.description || item.desc || '').trim();
+      descEl.textContent = cleanDesc || 'هیچ وردەکارییەکی زیادە تۆمار نەکراوە.';
+
+      const actionsContainer = document.getElementById('detailActions');
+      actionsContainer.innerHTML = '';
+      const btns = buildActionButtons(item.phone);
+      Array.from(btns.children).forEach(child => actionsContainer.appendChild(child));
+
+      detailModal.classList.add('open');
+      syncBodyScrollLock();
+    }
+
+    function renderCard(item) {
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.setAttribute('data-city', item.city || '');
+      card.setAttribute('data-cat', item.category || '');
+
+      const imgWrap = document.createElement('div');
+      imgWrap.className = 'card-img-wrap';
+      imgWrap.addEventListener('click', () => openDetailModal(item));
+
+      const img = document.createElement('img');
+      img.src = sanitizeImageSrc(item.img);
+      img.alt = item.title || 'وێنەی کاڵا';
+      img.loading = 'lazy';
+      img.onerror = () => { img.src = PLACEHOLDER_IMG; };
+
+      const badge = document.createElement('span');
+      badge.className = 'card-badge';
+      badge.textContent = item.category || 'کاڵا';
+
+      imgWrap.appendChild(img);
+      imgWrap.appendChild(badge);
+
+      const body = document.createElement('div');
+      body.className = 'card-body';
+
+      const titleEl = document.createElement('div');
+      titleEl.className = 'card-title';
+      titleEl.textContent = item.title || '';
+      titleEl.addEventListener('click', () => openDetailModal(item));
+
+      const priceEl = document.createElement('div');
+      priceEl.className = 'card-price';
+      priceEl.textContent = item.price || '';
+
+      const locEl = document.createElement('div');
+      locEl.className = 'card-location';
+      locEl.textContent = `📍 ${item.city || ''}`;
+
+      body.appendChild(titleEl);
+      body.appendChild(priceEl);
+      body.appendChild(locEl);
+
+      const cleanDesc = (item.description || item.desc || '').trim();
+      if (cleanDesc) {
+        const descEl = document.createElement('div');
+        descEl.className = 'card-desc';
+        descEl.textContent = cleanDesc;
+        body.appendChild(descEl);
+      }
+
+      body.appendChild(buildActionButtons(item.phone));
+
+      card.appendChild(imgWrap);
+      card.appendChild(body);
       grid.appendChild(card);
     }
 
-    // تەنها ئەو کاڵایانە دێن کە ئەدمین پەسەندی کردوون
-    async function loadItems() {
-      try {
-        const res = await fetch('/api/marketplace/items');
-        const items = await res.json();
-        grid.innerHTML = '';
-        if (items && items.length > 0) {
-          items.forEach(item => renderCard(item));
-        } else {
-          grid.innerHTML = '<p style="color: #9ca3af; text-align: center; grid-column: 1 / -1;">هیچ کاڵایەک نییە یان پەسەند نەکراوە.</p>';
-        }
-      } catch (err) {
-        grid.innerHTML = '<p style="color: #ef4444; text-align: center; grid-column: 1 / -1;">کێشەیەک ڕوویدا لە بارکردنی کاڵاکان.</p>';
+    function renderStatusBox(message, isError = false, showRetry = false) {
+      grid.innerHTML = '';
+      const box = document.createElement('div');
+      box.className = `status-box${isError ? ' error' : ''}`;
+
+      const p = document.createElement('p');
+      p.textContent = message;
+      box.appendChild(p);
+
+      if (showRetry) {
+        const retryBtn = document.createElement('button');
+        retryBtn.type = 'button';
+        retryBtn.className = 'btn-retry';
+        retryBtn.textContent = '↻ هەوڵدانەوە';
+        retryBtn.addEventListener('click', loadItems);
+        box.appendChild(retryBtn);
       }
+
+      grid.appendChild(box);
     }
 
-    loadItems();
-
-    // پۆستکردنی کاڵا (دەچێتە چاوەڕوانی ئەدمین)
-    itemForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-
-      const title = document.getElementById('itemTitle').value;
-      const price = document.getElementById('itemPrice').value;
-      const city = document.getElementById('itemCity').value;
-      const category = document.getElementById('itemCategory').value;
-      const phone = document.getElementById('itemPhone').value.trim();
-      const fileInput = document.getElementById('itemFileInput');
-
-      const file = fileInput.files[0];
-      if (!file) return;
-
-      submitBtn.innerText = 'چاوەڕێ بکە...';
-      submitBtn.disabled = true;
-
-      const reader = new FileReader();
-      reader.onload = async function(event) {
-        const fileSrc = event.target.result;
-        const itemData = { title, price, city, category, phone, img: fileSrc };
-
-        try {
-          const response = await fetch('/api/marketplace/items', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(itemData)
-          });
-          const result = await response.json();
-
-          if (result.success) {
-            alert('✅ کاڵاکەت بە سەرکەوتوویی نێردرا!\nپاش پشکنین و قبووڵکردنی لەلایەن ئەدمینەوە، لە بازاڕدا دەردەکەوێت.');
-            itemForm.reset();
-            modal.style.display = 'none';
-          }
-        } catch (error) {
-          alert('کێشەیەک ڕوویدا لە کاتی ناردندا');
-        } finally {
-          submitBtn.innerText = 'بڵاوکردنەوەی کاڵا';
-          submitBtn.disabled = false;
-        }
-      };
-
-      reader.readAsDataURL(file);
-    });
-
-    // فلتەرکردنی خێرا
     function applyFilters() {
       const query = searchInput.value.toLowerCase().trim();
       const selectedCity = cityFilter.value;
       const selectedCat = categoryFilter.value;
-      const cards = document.querySelectorAll('#itemsGrid .card');
 
-      cards.forEach(card => {
-        const title = card.querySelector('.card-title')?.innerText.toLowerCase() || '';
-        const cardCity = card.getAttribute('data-city') || '';
-        const cardCat = card.getAttribute('data-cat') || '';
+      if (!Array.isArray(allItems) || allItems.length === 0) return;
 
-        const matchesSearch = title.includes(query);
-        const matchesCity = !selectedCity || cardCity === selectedCity;
-        const matchesCat = !selectedCat || cardCat === selectedCat;
+      const filtered = allItems.filter((item) => {
+        const title = String(item.title || '').toLowerCase();
+        const desc = String(item.description || item.desc || '').toLowerCase();
+        const city = String(item.city || '');
+        const cat = String(item.category || '');
 
-        if (matchesSearch && matchesCity && matchesCat) {
-          card.style.display = 'flex';
-        } else {
-          card.style.display = 'none';
-        }
+        const matchesSearch = !query || title.includes(query) || desc.includes(query);
+        const matchesCity = !selectedCity || city === selectedCity;
+        const matchesCat = !selectedCat || cat === selectedCat;
+
+        return matchesSearch && matchesCity && matchesCat;
       });
+
+      grid.innerHTML = '';
+      if (filtered.length === 0) {
+        renderStatusBox('هیچ کاڵایەک لەگەڵ گەڕان یان فلتەرەکەت نەگونجا.');
+        return;
+      }
+
+      filtered.forEach(renderCard);
     }
+
+    async function loadItems() {
+      renderStatusBox('چاوەڕێ بکە، کاڵاکان باردەکرێن...');
+      try {
+        const res = await fetch('/api/marketplace/items', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const items = await res.json();
+        allItems = Array.isArray(items) ? items : [];
+
+        if (allItems.length === 0) {
+          renderStatusBox('هیچ کاڵایەک نییە یان پەسەند نەکراوە.');
+          return;
+        }
+
+        applyFilters();
+      } catch (err) {
+        renderStatusBox('کێشەیەک ڕوویدا لە بارکردنی کاڵاکان.', true, true);
+      }
+    }
+
+    itemForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const title = document.getElementById('itemTitle').value.trim();
+      const price = document.getElementById('itemPrice').value.trim();
+      const city = document.getElementById('itemCity').value;
+      const category = document.getElementById('itemCategory').value;
+      const phone = document.getElementById('itemPhone').value.trim();
+      const description = document.getElementById('itemDesc').value.trim();
+      const file = fileInput.files[0];
+
+      if (!title || !price || !phone) {
+        alert('تکایە ناوی کاڵا، نرخ، و ژمارەی مۆبایل بنووسە.');
+        return;
+      }
+
+      if (!file && !compressedDataUrl) {
+        alert('تکایە وێنەی کاڵاکە هەڵبژێرە.');
+        return;
+      }
+
+      submitBtn.textContent = 'چاوەڕێ بکە...';
+      submitBtn.disabled = true;
+
+      try {
+        const imgData = compressedDataUrl || await compressImageFile(file);
+        const itemData = {
+          title,
+          price,
+          city,
+          category,
+          phone,
+          description,
+          img: imgData
+        };
+
+        const response = await fetch('/api/marketplace/items', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(itemData)
+        });
+
+        const result = await response.json().catch(() => ({}));
+
+        if (response.ok && (result.success || response.status === 200 || response.status === 201)) {
+          alert('✅ کاڵاکەت بە سەرکەوتوویی نێردرا!\nپاش پشکنین و قبووڵکردنی لەلایەن ئەدمینەوە، لە بازاڕدا دەردەکەوێت.');
+          itemForm.reset();
+          compressedDataUrl = '';
+          previewBox.classList.remove('visible');
+          previewImg.removeAttribute('src');
+          closeAddModal();
+        } else {
+          alert(result.message || 'نەتوانرا کاڵاکە بنێردرێت، دووبارە هەوڵ بدەرەوە.');
+        }
+      } catch (error) {
+        alert('کێشەیەک ڕوویدا لە کاتی ناردندا.');
+      } finally {
+        submitBtn.textContent = 'بڵاوکردنەوەی کاڵا';
+        submitBtn.disabled = false;
+      }
+    });
 
     searchInput.addEventListener('input', applyFilters);
     cityFilter.addEventListener('change', applyFilters);
     categoryFilter.addEventListener('change', applyFilters);
+
+    loadItems();
   </script>
 </body>
 </html>

@@ -372,7 +372,8 @@ function getMarketItems() {
   if (!fs.existsSync(MARKET_FILE)) return [];
   try {
     const data = fs.readFileSync(MARKET_FILE, 'utf-8');
-    return JSON.parse(data || '[]');
+    const parsed = JSON.parse(data || '[]');
+    return Array.isArray(parsed) ? parsed : [];
   } catch (err) {
     return [];
   }
@@ -384,24 +385,44 @@ function saveMarketItems(items) {
 
 app.get('/api/marketplace/items', (req, res) => {
   const items = getMarketItems();
-  const approvedItems = items.filter(item => item.status === 'approved');
+  const approvedItems = items.filter(item => item && item.status === 'approved');
   res.json(approvedItems);
 });
 
 app.post('/api/marketplace/items', (req, res) => {
   try {
+    const body = req.body || {};
+    const title = String(body.title || '').trim();
+    const price = String(body.price || '').trim();
+    const city = String(body.city || '').trim();
+    const category = String(body.category || '').trim();
+    const phone = String(body.phone || '').trim();
+    const description = String(body.description || body.desc || '').trim();
+    const img = String(body.img || '').trim();
+
+    if (!title || !price || !phone) {
+      return res.status(400).json({ success: false, message: 'ناوی کاڵا، نرخ، و ژمارەی مۆبایل پێویستن.' });
+    }
+
     const items = getMarketItems();
     const newItem = {
+      title,
+      price,
+      city,
+      category,
+      phone,
+      description,
+      img,
       id: Date.now(),
       status: 'pending',
-      createdAt: new Date().toISOString(),
-      ...req.body
+      createdAt: new Date().toISOString()
     };
+
     items.unshift(newItem);
     saveMarketItems(items);
     res.json({ success: true, message: 'کاڵاکەت نێردرا و پاش پەسەندکردنی ئەدمین بڵاودەبێتەوە.' });
   } catch (err) {
-    res.status(500).json({ error: 'پاشەکەوت نەکرا' });
+    res.status(500).json({ success: false, message: 'پاشەکەوت نەکرا' });
   }
 });
 
@@ -413,7 +434,7 @@ app.get('/api/admin/marketplace/items', (req, res) => {
 app.post('/api/admin/marketplace/approve/:id', (req, res) => {
   const id = Number(req.params.id);
   const items = getMarketItems();
-  const item = items.find(i => i.id === id);
+  const item = items.find(i => Number(i.id) === id);
   if (item) {
     item.status = 'approved';
     saveMarketItems(items);
@@ -424,8 +445,7 @@ app.post('/api/admin/marketplace/approve/:id', (req, res) => {
 
 app.delete('/api/admin/marketplace/reject/:id', (req, res) => {
   const id = Number(req.params.id);
-  let items = getMarketItems();
-  items = items.filter(i => i.id !== id);
+  const items = getMarketItems().filter(i => Number(i.id) !== id);
   saveMarketItems(items);
   res.json({ success: true });
 });
