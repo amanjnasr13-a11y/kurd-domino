@@ -1,8 +1,11 @@
 <!DOCTYPE html>
-<html lang="ku" dir="rtl">
+<html lang="ckb" dir="rtl" translate="no">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="google" content="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>پیشەوەرەکان - Kurd AI</title>
   <style>
     * {
@@ -12,118 +15,180 @@
       font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
-    body {
-      background-color: #0b111e;
-      color: #ffffff;
-      padding: 16px;
-      direction: rtl;
+
+    :root {
+      --bg-main: #0b111e;
+      --bg-card: #131c2e;
+      --bg-input: #0b111e;
+      --border: #22324b;
+      --border-header: #1a2638;
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --text-bio: #cbd5e1;
+      --accent: #ff9800;
+      --accent-alt: #f59e0b;
+      --job-color: #38bdf8;
+      --call-bg: #10b981;
+      --wa-bg: #25D366;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
     }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(40px + var(--safe-bottom)) calc(16px + var(--safe-left));
+      min-height: 100dvh;
+      direction: rtl;
+      overflow-x: hidden;
+    }
+
     .header {
       max-width: 1000px;
-      margin: 0 auto 24px auto;
+      margin: 0 auto 22px auto;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid #1a2638;
+      gap: 10px;
+      border-bottom: 1px solid var(--border-header);
       padding-bottom: 14px;
     }
+
     .brand-title {
-      font-size: 19px;
+      font-size: clamp(16px, 4vw, 20px);
       font-weight: 800;
-      color: #f59e0b;
+      color: var(--accent-alt);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
+
     .back-btn {
-      color: #ff9800;
+      color: var(--accent);
       text-decoration: none;
       font-size: 13px;
-      font-weight: bold;
-      border: 1px solid #ff9800;
-      padding: 6px 14px;
+      font-weight: 800;
+      border: 1px solid var(--accent);
+      padding: 7px 14px;
       border-radius: 20px;
-      transition: 0.2s;
+      transition: background-color 0.2s, color 0.2s;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
+
     .back-btn:hover {
-      background: #ff9800;
-      color: #000;
+      background: var(--accent);
+      color: #000000;
     }
+
     .container {
       max-width: 1000px;
       margin: 0 auto;
     }
+
     .tabs {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 10px;
       margin-bottom: 20px;
     }
+
     .tab-btn {
-      background: #131c2e;
-      border: 1.5px solid #22324b;
-      color: #94a3b8;
-      padding: 11px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      color: var(--text-muted);
+      padding: 12px;
       border-radius: 10px;
       cursor: pointer;
       font-size: 14px;
       font-weight: 800;
-      transition: 0.2s;
+      transition: background-color 0.2s, color 0.2s, border-color 0.2s;
     }
+
     .tab-btn.active {
-      background: #ff9800;
-      color: #0b111e;
-      border-color: #ff9800;
+      background: var(--accent);
+      color: var(--bg-main);
+      border-color: var(--accent);
     }
+
     .filter-bar {
       display: grid;
       grid-template-columns: 1.4fr 1fr;
       gap: 10px;
       margin-bottom: 20px;
-      background: #131c2e;
+      background: var(--bg-card);
       padding: 12px;
       border-radius: 12px;
-      border: 1px solid #22324b;
+      border: 1px solid var(--border);
     }
+
     .form-wrapper {
-      background: #131c2e;
-      border: 1px solid #22324b;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 24px;
+      padding: 22px;
       max-width: 600px;
       margin: 0 auto;
     }
+
     .form-title {
       font-size: 18px;
       font-weight: 800;
       margin-bottom: 18px;
       text-align: center;
-      color: #ff9800;
+      color: var(--accent);
     }
+
     .form-group {
       margin-bottom: 14px;
     }
+
     label {
       display: block;
       margin-bottom: 6px;
       font-size: 13px;
-      color: #94a3b8;
-      font-weight: bold;
+      color: var(--text-muted);
+      font-weight: 700;
     }
+
+    /* 16px بۆ ڕێگری لە زوومکردنی خۆکارەی سافاری لە ئایفۆندا */
     input, select, textarea {
       width: 100%;
       padding: 11px 12px;
-      background: #0b111e;
-      border: 1px solid #22324b;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
       border-radius: 9px;
-      color: #fff;
-      font-size: 14px;
+      color: var(--text-main);
+      font-size: 16px;
       outline: none;
+      transition: border-color 0.2s;
+      appearance: none;
+      -webkit-appearance: none;
     }
+
+    select {
+      background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+                        linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+      background-position: calc(14px) calc(1.1em), calc(19px) calc(1.1em);
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+      padding-left: 30px;
+    }
+
     input:focus, select:focus, textarea:focus {
-      border-color: #ff9800;
+      border-color: var(--accent);
     }
+
     .submit-btn {
       width: 100%;
-      background: #ff9800;
-      color: #0b111e;
+      background: var(--accent);
+      color: var(--bg-main);
       border: none;
       padding: 13px;
       border-radius: 9px;
@@ -131,31 +196,58 @@
       font-weight: 900;
       cursor: pointer;
       margin-top: 8px;
+      transition: opacity 0.2s, transform 0.15s;
     }
+
+    .submit-btn:hover:not(:disabled) {
+      opacity: 0.92;
+    }
+
+    .submit-btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
       gap: 16px;
     }
+
     .pro-card {
-      background: #131c2e;
-      border: 1px solid #22324b;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
       border-radius: 14px;
       padding: 18px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      transition: transform 0.2s, border-color 0.2s;
     }
+
+    .pro-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent-alt);
+    }
+
     .pro-header {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
+      gap: 8px;
       margin-bottom: 6px;
     }
+
     .pro-name {
       font-size: 17px;
       font-weight: 800;
+      word-break: break-word;
     }
+
     .city-badge {
       background: rgba(245, 158, 11, 0.16);
       color: #fbbf24;
@@ -164,66 +256,100 @@
       border-radius: 999px;
       font-size: 12px;
       font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
+
     .pro-job {
-      color: #38bdf8;
+      color: var(--job-color);
       font-size: 14px;
       font-weight: 700;
       margin-bottom: 10px;
+      word-break: break-word;
     }
+
     .pro-bio {
       font-size: 13px;
-      color: #cbd5e1;
+      color: var(--text-bio);
       line-height: 1.6;
       margin-bottom: 16px;
+      word-break: break-word;
+      white-space: pre-line;
     }
+
     .contact-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
     }
+
     .call-btn {
-      display: block;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       text-align: center;
-      background: #10b981;
+      background: var(--call-bg);
       color: #070d17;
       text-decoration: none;
-      padding: 10px 6px;
+      padding: 11px 8px;
       border-radius: 8px;
       font-size: 13px;
       font-weight: 900;
     }
+
     .wa-btn {
-      display: block;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       text-align: center;
-      background: #25D366;
+      background: var(--wa-bg);
       color: #05130d;
       text-decoration: none;
-      padding: 10px 6px;
+      padding: 11px 8px;
       border-radius: 8px;
       font-size: 13px;
       font-weight: 900;
     }
-    @media (max-width: 520px) {
-      .filter-bar { grid-template-columns: 1fr; }
+
+    .empty-msg {
+      color: var(--text-muted);
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 24px 12px;
+      background: var(--bg-card);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .filter-bar {
+        grid-template-columns: 1fr;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .form-wrapper {
+        padding: 16px;
+      }
     }
   </style>
 </head>
 <body>
 
-  <div class="header">
+  <header class="header">
     <div class="brand-title">🛠️ پیشەوەرەکان و وەستاکان</div>
     <a href="index.html" class="back-btn">سەرەکی ↩</a>
-  </div>
+  </header>
 
-  <div class="container">
-    <div class="tabs">
+  <main class="container">
+    <div class="tabs" role="tablist">
       <button type="button" class="tab-btn active" id="tabBtnList" onclick="setTab('list')">📋 لیستی پیشەوەران</button>
       <button type="button" class="tab-btn" id="tabBtnReg" onclick="setTab('register')">📝 خۆتۆمارکردنی وەستا</button>
     </div>
 
-    <!-- لیستی پیشەوەرە پەسەندکراوەکان -->
-    <div id="section-list">
+    <section id="section-list">
       <div class="filter-bar">
         <input type="text" id="searchJobInput" placeholder="🔍 گەڕان بەدوای پیشە یان ناو (بۆ نموونە: کارەباچی، فیتەر...)" oninput="renderList()">
         <select id="filterCitySelect" onchange="renderList()">
@@ -236,26 +362,25 @@
         </select>
       </div>
 
-      <div id="approvedList" class="grid">
-        <p style="color: #94a3b8;">⏳ بارکردنی لیستی پیشەوەران...</p>
+      <div id="approvedList" class="grid" aria-live="polite">
+        <p class="empty-msg">⏳ بارکردنی لیستی پیشەوەران...</p>
       </div>
-    </div>
+    </section>
 
-    <!-- فۆڕمی تۆمارکردنی پیشەوەران -->
-    <div id="section-register" style="display: none;">
+    <section id="section-register" style="display: none;">
       <div class="form-wrapper">
         <div class="form-title">تۆمارکردنی پیشە و زانیارییەکانت</div>
         <form id="regForm" onsubmit="submitForm(event)">
           <div class="form-group">
-            <label>ناوی سیانی وەستا / پیشەوەر:</label>
-            <input type="text" id="name" required placeholder="وەک: وەستا ئاراس کامەران">
+            <label for="name">ناوی سیانی وەستا / پیشەوەر:</label>
+            <input type="text" id="name" maxlength="100" required placeholder="وەک: وەستا ئاراس کامەران">
           </div>
           <div class="form-group">
-            <label>پیشە / پسپۆڕی:</label>
-            <input type="text" id="job" required placeholder="وەک: فیتەر، کارەباچی، بۆریچی، سپلیت">
+            <label for="job">پیشە / پسپۆڕی:</label>
+            <input type="text" id="job" maxlength="120" required placeholder="وەک: فیتەر، کارەباچی، بۆریچی، سپلیت">
           </div>
           <div class="form-group">
-            <label>شار:</label>
+            <label for="city">شار:</label>
             <select id="city">
               <option value="هەولێر">هەولێر</option>
               <option value="سلێمانی">سلێمانی</option>
@@ -265,104 +390,177 @@
             </select>
           </div>
           <div class="form-group">
-            <label>ژمارەی مۆبایل (واتسئەپی لەسەر بێت):</label>
-            <input type="tel" id="phone" required placeholder="0750 000 0000">
+            <label for="phone">ژمارەی مۆبایل (واتسئەپی لەسەر بێت):</label>
+            <input type="tel" id="phone" maxlength="25" required placeholder="0750 000 0000" dir="ltr" style="text-align: left;">
           </div>
           <div class="form-group">
-            <label>ئەزموون و کورتەی کارەکانت:</label>
-            <textarea id="bio" rows="3" placeholder="چەند ساڵ ئەزموونت هەیە و چ جۆرە کارێک دەکەیت..."></textarea>
+            <label for="bio">ئەزموون و کورتەی کارەکانت:</label>
+            <textarea id="bio" rows="3" maxlength="500" placeholder="چەند ساڵ ئەزموونت هەیە و چ جۆرە کارێک دەکەیت..."></textarea>
           </div>
-          <button type="submit" class="submit-btn">✅ ناردنی داواکاری بۆ بەڕێوەبەر</button>
+          <button type="submit" id="submitProBtn" class="submit-btn">✅ ناردنی داواکاری بۆ بەڕێوەبەر</button>
         </form>
       </div>
-    </div>
-  </div>
+    </section>
+  </main>
 
   <script>
     const API_BASE = window.location.origin.startsWith('http')
       ? window.location.origin
       : 'https://kurd-domino-production.up.railway.app';
 
-    // ئەگەر بتەوێت هەموو پەیوەندییەکان بێن بۆ ژمارەی ناوەندی خۆت، ئەمە بکە true و ژمارەکەت لە خوارەوە بنووسە:
     const USE_ADMIN_PHONE = false;
-    const ADMIN_CONTACT_PHONE = "07500000000";
+    const ADMIN_CONTACT_PHONE = '07500000000';
 
     const DEFAULT_PROS = [
-      { id: 1, name: "کاروان فەرهاد", job: "کارەبایی و سیستەمی ماڵان", city: "هەولێر", phone: "07502222222", bio: "دانان و چاککردنەوەی هەموو جۆرە سیستەمێکی کارەبایی و مۆلیدە", status: "approved" },
-      { id: 2, name: "وەستا کاوە", job: "میکانیک و فیتەری بزوێنەر", city: "سلێمانی", phone: "07701111111", bio: "زیاتر لە ٨ ساڵ ئەزموون لە بزوێنەری بەنزین و دیزڵ", status: "approved" }
+      { id: 1, name: 'کاروان فەرهاد', job: 'کارەبایی و سیستەمی ماڵان', city: 'هەولێر', phone: '07502222222', bio: 'دانان و چاککردنەوەی هەموو جۆرە سیستەمێکی کارەبایی و مۆلیدە', status: 'approved' },
+      { id: 2, name: 'وەستا کاوە', job: 'میکانیک و فیتەری بزوێنەر', city: 'سلێمانی', phone: '07701111111', bio: 'زیاتر لە ٨ ساڵ ئەزموون لە بزوێنەری بەنزین و دیزڵ', status: 'approved' }
     ];
 
     let pros = [];
 
     function normalizePhone(p) {
       return String(p || '')
-        .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
-        .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+        .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+        .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
         .replace(/\s+/g, '')
         .trim();
     }
 
     function formatIraqWhatsApp(phone) {
       let p = normalizePhone(phone).replace(/[^0-9]/g, '');
-      if (p.startsWith('07')) p = '964' + p.substring(1);
-      else if (p.startsWith('7')) p = '964' + p;
+      if (p.startsWith('00')) p = p.slice(2);
+      if (p.startsWith('07') && p.length >= 10) p = '964' + p.slice(1);
+      else if (p.startsWith('7') && p.length === 10) p = '964' + p;
       return p;
     }
 
     function setTab(tab) {
-      document.getElementById('tabBtnList').classList.toggle('active', tab === 'list');
-      document.getElementById('tabBtnReg').classList.toggle('active', tab === 'register');
-      document.getElementById('section-list').style.display = tab === 'list' ? 'block' : 'none';
-      document.getElementById('section-register').style.display = tab === 'register' ? 'block' : 'none';
+      const isList = tab === 'list';
+      document.getElementById('tabBtnList').classList.toggle('active', isList);
+      document.getElementById('tabBtnReg').classList.toggle('active', !isList);
+      document.getElementById('section-list').style.display = isList ? 'block' : 'none';
+      document.getElementById('section-register').style.display = isList ? 'none' : 'block';
     }
 
     async function loadProfessionals() {
       try {
-        const res = await fetch(`${API_BASE}/api/professionals`);
+        const res = await fetch(`${API_BASE}/api/professionals`, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data) && data.length > 0) {
             pros = data;
-            localStorage.setItem('kurdai_pros', JSON.stringify(pros));
             renderList();
             return;
           }
         }
       } catch (e) {}
 
-      const localSaved = JSON.parse(localStorage.getItem('kurdai_pros') || '[]');
-      pros = localSaved.length > 0 ? localSaved : DEFAULT_PROS;
+      pros = DEFAULT_PROS.slice();
       renderList();
     }
 
     async function submitForm(e) {
       e.preventDefault();
-      const newEntry = {
-        id: Date.now(),
-        name: document.getElementById('name').value.trim(),
-        job: document.getElementById('job').value.trim(),
-        city: document.getElementById('city').value,
-        phone: normalizePhone(document.getElementById('phone').value),
-        bio: document.getElementById('bio').value.trim(),
-        status: 'pending'
-      };
+      const submitBtn = document.getElementById('submitProBtn');
+      const name = document.getElementById('name').value.trim();
+      const job = document.getElementById('job').value.trim();
+      const city = document.getElementById('city').value;
+      const phone = normalizePhone(document.getElementById('phone').value);
+      const bio = document.getElementById('bio').value.trim();
+
+      if (!name || !job || !phone) {
+        alert('تکایە ناو، پیشە، و ژمارەی مۆبایل بنووسە.');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'چاوەڕێ بکە...';
 
       try {
         const res = await fetch(`${API_BASE}/api/professionals`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(newEntry)
+          body: JSON.stringify({ name, job, city, phone, bio })
         });
-        if (!res.ok) throw new Error('Server error');
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || 'Server error');
+        }
+
+        alert('✅ داواکارییەکەت نێردرا بۆ بەڕێوەبەر! دوای پەسەندکردن لە لیستەکەدا دەردەکەوێت.');
+        document.getElementById('regForm').reset();
+        setTab('list');
+        await loadProfessionals();
       } catch (err) {
-        pros.push(newEntry);
-        localStorage.setItem('kurdai_pros', JSON.stringify(pros));
+        alert('کێشەیەک ڕوویدا لە کاتی ناردندا، دووبارە هەوڵ بدەرەوە.');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '✅ ناردنی داواکاری بۆ بەڕێوەبەر';
+      }
+    }
+
+    function createProCardElement(p) {
+      const card = document.createElement('article');
+      card.className = 'pro-card';
+
+      const topDiv = document.createElement('div');
+
+      const headerDiv = document.createElement('div');
+      headerDiv.className = 'pro-header';
+
+      const nameEl = document.createElement('div');
+      nameEl.className = 'pro-name';
+      nameEl.textContent = p.name || '';
+
+      const badgeEl = document.createElement('span');
+      badgeEl.className = 'city-badge';
+      badgeEl.textContent = `📍 ${p.city || ''}`;
+
+      headerDiv.appendChild(nameEl);
+      headerDiv.appendChild(badgeEl);
+
+      const jobEl = document.createElement('div');
+      jobEl.className = 'pro-job';
+      jobEl.textContent = `⚙️ ${p.job || ''}`;
+
+      const bioEl = document.createElement('div');
+      bioEl.className = 'pro-bio';
+      bioEl.textContent = (p.bio || '').trim() || 'ئامادەیە بۆ جێبەجێکردنی کارەکانتان بە باشترین شێوە.';
+
+      topDiv.appendChild(headerDiv);
+      topDiv.appendChild(jobEl);
+      topDiv.appendChild(bioEl);
+
+      const actionsDiv = document.createElement('div');
+      actionsDiv.className = 'contact-actions';
+
+      const targetPhone = USE_ADMIN_PHONE ? ADMIN_CONTACT_PHONE : normalizePhone(p.phone);
+      const waPhone = formatIraqWhatsApp(targetPhone);
+      const waMsg = encodeURIComponent(
+        `سڵاو ${p.name || ''}، لە ڕێگەی ئەپی Kurd AI پەیوەندیت پێوە دەکەم سەبارەت بە کاری (${p.job || ''}).`
+      );
+
+      if (targetPhone) {
+        const callLink = document.createElement('a');
+        callLink.href = `tel:${targetPhone}`;
+        callLink.className = 'call-btn';
+        callLink.textContent = '📞 پەیوەندی سیم';
+        actionsDiv.appendChild(callLink);
       }
 
-      alert("✅ داواکارییەکەت نێردرا بۆ بەڕێوەبەر! دوای پەسەندکردن لە لیستەکەدا دەردەکەوێت.");
-      document.getElementById('regForm').reset();
-      setTab('list');
-      loadProfessionals();
+      if (waPhone) {
+        const waLink = document.createElement('a');
+        waLink.href = `https://wa.me/${waPhone}?text=${waMsg}`;
+        waLink.target = '_blank';
+        waLink.rel = 'noopener noreferrer';
+        waLink.className = 'wa-btn';
+        waLink.textContent = '💬 واتسئەپ';
+        actionsDiv.appendChild(waLink);
+      }
+
+      card.appendChild(topDiv);
+      card.appendChild(actionsDiv);
+      return card;
     }
 
     function renderList() {
@@ -371,42 +569,28 @@
       const cityQ = document.getElementById('filterCitySelect').value;
 
       const approved = pros.filter(p => {
-        if (p.status !== 'approved') return false;
+        if (!p || p.status !== 'approved') return false;
         if (cityQ !== 'all' && p.city !== cityQ) return false;
         if (searchQ) {
-          const hay = `${p.name} ${p.job} ${p.bio || ''}`.toLowerCase();
+          const hay = `${p.name || ''} ${p.job || ''} ${p.bio || ''}`.toLowerCase();
           if (!hay.includes(searchQ)) return false;
         }
         return true;
       });
 
+      container.innerHTML = '';
+
       if (approved.length === 0) {
-        container.innerHTML = '<p style="color: #94a3b8; grid-column: 1 / -1; text-align: center; padding: 20px;">هیچ پیشەوەرێک بەم گەڕانە نەدۆزرایەوە.</p>';
+        const emptyP = document.createElement('p');
+        emptyP.className = 'empty-msg';
+        emptyP.textContent = 'هیچ پیشەوەرێک بەم گەڕانە نەدۆزرایەوە.';
+        container.appendChild(emptyP);
         return;
       }
 
-      container.innerHTML = approved.map(p => {
-        const targetPhone = USE_ADMIN_PHONE ? ADMIN_CONTACT_PHONE : normalizePhone(p.phone);
-        const waPhone = formatIraqWhatsApp(targetPhone);
-        const waMsg = encodeURIComponent(`سڵاو ${p.name}، لە ڕێگەی ئەپی Kurd AI پەیوەندیت پێوە دەکەم سەبارەت بە کاری (${p.job}).`);
-
-        return `
-          <div class="pro-card">
-            <div>
-              <div class="pro-header">
-                <div class="pro-name">${p.name}</div>
-                <span class="city-badge">📍 ${p.city}</span>
-              </div>
-              <div class="pro-job">⚙️ ${p.job}</div>
-              <div class="pro-bio">${p.bio || 'ئامادەیە بۆ جێبەجێکردنی کارەکانتان بە باشترین شێوە.'}</div>
-            </div>
-            <div class="contact-actions">
-              <a href="tel:${targetPhone}" class="call-btn">📞 پەیوەندی سیم</a>
-              <a href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank" class="wa-btn">💬 واتسئەپ</a>
-            </div>
-          </div>
-        `;
-      }).join('');
+      approved.forEach(p => {
+        container.appendChild(createProCardElement(p));
+      });
     }
 
     loadProfessionals();
