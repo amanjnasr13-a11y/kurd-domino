@@ -1303,7 +1303,7 @@
       (pos) => {
         window.open(`https://www.google.com/maps/search/?api=1&query=${pos.coords.latitude},${pos.coords.longitude}`, '_blank');
       },
-      () => alert('تکایە GPS چالاک بکە.'),
+      () => alert('تکایە GPS چالاک بکە'),
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
   }
