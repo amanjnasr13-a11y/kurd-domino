@@ -572,7 +572,7 @@
             <div class="map-layer-controls">
                 <button type="button" class="layer-btn active" id="btnLayerStreet" onclick="switchMapLayer('street')">🗺️ شەقام و کۆڵان</button>
                 <button type="button" class="layer-btn" id="btnLayerSat" onclick="switchMapLayer('satellite')">🛰️ سەتەلایت HD</button>
-                <button type="button" class="layer-btn" id="btnGoogleMapExact" onclick="openGoogleMapsExact()">🗺️ گۆگڵ ماپ</button>
+                <button type="button" class="layer-btn" id="btnLayerGmap" onclick="switchMapLayer('gmap')">🗺️ گۆگڵ ماپ</button>
             </div>
 
             <div class="center-pin-overlay">
@@ -1275,7 +1275,15 @@
   let lat = null;
   let lng = null;
 
-  if (typeof pickupMarker !== 'undefined' && pickupMarker && typeof pickupMarker.getLatLng === 'function') {
+  if (typeof dropoffMarker !== 'undefined' && dropoffMarker && typeof dropoffMarker.getLatLng === 'function') {
+    const d = dropoffMarker.getLatLng();
+    lat = d.lat;
+    lng = d.lng;
+  } else if (typeof destMarker !== 'undefined' && destMarker && typeof destMarker.getLatLng === 'function') {
+    const d = destMarker.getLatLng();
+    lat = d.lat;
+    lng = d.lng;
+  } else if (typeof pickupMarker !== 'undefined' && pickupMarker && typeof pickupMarker.getLatLng === 'function') {
     const p = pickupMarker.getLatLng();
     lat = p.lat;
     lng = p.lng;
