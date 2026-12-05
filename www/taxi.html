@@ -572,6 +572,7 @@
             <div class="map-layer-controls">
                 <button type="button" class="layer-btn active" id="btnLayerStreet" onclick="switchMapLayer('street')">🗺️ شەقام و کۆڵان</button>
                 <button type="button" class="layer-btn" id="btnLayerSat" onclick="switchMapLayer('satellite')">🛰️ سەتەلایت HD</button>
+                <button type="button" class="layer-btn" id="btnGoogleMapExact" onclick="openGoogleMapsExact()">🗺️ گۆگڵ ماپ</button>
             </div>
 
             <div class="center-pin-overlay">
@@ -787,8 +788,8 @@
 
         let ratesTable = {
             taxi: {
-                standard: { label: 'تەکسی گشتی', base: 2000, perKm: 750, perMin: 100, minFare: 3000 },
-                women: { label: 'تەکسی ئافرەتان', base: 2000, perKm: 750, perMin: 100, minFare: 3000 }
+                standard: { label: 'تەکسی گشتی', base: 1000, perKm: 500, perMin: 100, minFare: 3000 },
+                women: { label: 'تەکسی ئافرەتان', base: 1000, perKm: 500, perMin: 100, minFare: 3000 }
             },
             delivery: {
                 moto: { label: 'ماتۆڕی گەیاندن', base: 1500, perKm: 600, perMin: 50, minFare: 2500 },
@@ -1270,6 +1271,35 @@
         loadServerRates();
         applyRatesToCards();
         fetchRealStreetRoute();
+        function openGoogleMapsExact() {
+  let lat = null;
+  let lng = null;
+
+  if (typeof pickupMarker !== 'undefined' && pickupMarker && typeof pickupMarker.getLatLng === 'function') {
+    const p = pickupMarker.getLatLng();
+    lat = p.lat;
+    lng = p.lng;
+  } else if (typeof map !== 'undefined' && map && typeof map.getCenter === 'function') {
+    const c = map.getCenter();
+    lat = c.lat;
+    lng = c.lng;
+  }
+
+  if (lat !== null && lng !== null) {
+    window.open(`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`, '_blank');
+    return;
+  }
+
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        window.open(`https://www.google.com/maps/search/?api=1&query=${pos.coords.latitude},${pos.coords.longitude}`, '_blank');
+      },
+      () => alert('تکایە GPS چالاک بکە.'),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  }
+}
     </script>
 </body>
 </html>
