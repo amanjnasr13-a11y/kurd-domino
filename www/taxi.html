@@ -820,12 +820,16 @@
         });
 
         function switchMapLayer(type) {
-            if (type === 'satellite') {
-                map.removeLayer(googleStreets);
-                googleSatellite.addTo(map);
-                document.getElementById('btnLayerSat').classList.add('active');
-                document.getElementById('btnLayerStreet').classList.remove('active');
-            } else {
+    if (type === 'gmap') {
+        openGoogleMapsExact();
+        return;
+    }
+    if (type === 'satellite') {
+        map.removeLayer(googleStreets);
+        googleSatellite.addTo(map);
+        document.getElementById('btnLayerSat').classList.add('active');
+        document.getElementById('btnLayerStreet').classList.remove('active');
+    } else {
                 map.removeLayer(googleSatellite);
                 googleStreets.addTo(map);
                 document.getElementById('btnLayerStreet').classList.add('active');
@@ -1271,37 +1275,55 @@
         loadServerRates();
         applyRatesToCards();
         fetchRealStreetRoute();
-        function openGoogleMapsExact() {
-  let lat = null;
-  let lng = null;
 
-  if (typeof dropoffMarker !== 'undefined' && dropoffMarker && typeof dropoffMarker.getLatLng === 'function') {
-    const d = dropoffMarker.getLatLng();
-    lat = d.lat;
-    lng = d.lng;
-  } else if (typeof destMarker !== 'undefined' && destMarker && typeof destMarker.getLatLng === 'function') {
-    const d = destMarker.getLatLng();
-    lat = d.lat;
-    lng = d.lng;
-  } else if (typeof pickupMarker !== 'undefined' && pickupMarker && typeof pickupMarker.getLatLng === 'function') {
-    const p = pickupMarker.getLatLng();
-    lat = p.lat;
-    lng = p.lng;
-  } else if (typeof map !== 'undefined' && map && typeof map.getCenter === 'function') {
-    const c = map.getCenter();
-    lat = c.lat;
-    lng = c.lng;
+        function openGoogleMapsExact() {
+  const getCoords = (marker) => {
+    if (typeof marker !== 'undefined' && marker && typeof marker.getLatLng === 'function') {
+      const ll = marker.getLatLng();
+      return { lat: Number(ll.lat).toFixed(6), lng: Number(ll.lng).toFixed(6) };
+    }
+    return null;
+  };
+
+  const pickup =
+    getCoords(typeof pickupMarker !== 'undefined' ? pickupMarker : null);
+
+  const dropoff =
+    getCoords(typeof dropoffMarker !== 'undefined' ? dropoffMarker : null) ||
+    getCoords(typeof destMarker !== 'undefined' ? destMarker : null);
+
+  // ئەگەر هەردوو شوێنەکە (شوێنی خۆت و شوێنی دیاریکراو) هەبوون، ڕێڕەوی نێوانیان بکەرەوە
+  if (pickup && dropoff) {
+    const dirUrl = `https://www.google.com/maps/dir/?api=1&origin=${pickup.lat},${pickup.lng}&destination=${dropoff.lat},${dropoff.lng}&travelmode=driving`;
+    window.open(dirUrl, '_blank');
+    return;
   }
 
-  if (lat !== null && lng !== null) {
-    window.open(`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`, '_blank');
+  // ئەگەر تەنها شوێنی دیاریکراو هەبوو
+  if (dropoff) {
+    window.open(`https://www.google.com/maps?q=${dropoff.lat},${dropoff.lng}`, '_blank');
+    return;
+  }
+
+  // ئەگەر تەنها شوێنی خۆت هەبوو
+  if (pickup) {
+    window.open(`https://www.google.com/maps?q=${pickup.lat},${pickup.lng}`, '_blank');
+    return;
+  }
+
+  // ئەگەر هیچ نیشانەیەک نەبوو، چەقی نەخشە یان GPS بەکاربهێنە
+  if (typeof map !== 'undefined' && map && typeof map.getCenter === 'function') {
+    const c = map.getCenter();
+    window.open(`https://www.google.com/maps?q=${Number(c.lat).toFixed(6)},${Number(c.lng).toFixed(6)}`, '_blank');
     return;
   }
 
   if (navigator.geolocation) {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        window.open(`https://www.google.com/maps/search/?api=1&query=${pos.coords.latitude},${pos.coords.longitude}`, '_blank');
+        const lat = pos.coords.latitude.toFixed(6);
+        const lng = pos.coords.longitude.toFixed(6);
+        window.open(`https://www.google.com/maps?q=${lat},${lng}`, '_blank');
       },
       () => alert('تکایە GPS چالاک بکە'),
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
