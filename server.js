@@ -555,6 +555,15 @@ app.delete('/api/admin/professionals/reject/:id', (req, res) => {
 // ==========================================
 const TAXI_DATA_FILE = path.join(__dirname, 'taxi-data.json');
 
+const ALLOWED_TRIP_STATUSES = new Set([
+  'pending',
+  'accepted',
+  'arrived_pickup',
+  'in_trip',
+  'completed',
+  'cancelled'
+]);
+
 const DEFAULT_TAXI_RATES = {
   taxi: {
     standard: { label: 'تەکسی گشتی', base: 2000, perKm: 750, perMin: 100, minFare: 3000 },
@@ -621,6 +630,44 @@ function saveTaxiData(data) {
   fs.writeFileSync(TAXI_DATA_FILE, JSON.stringify(data, null, 2), 'utf-8');
 }
 
+function findOrderById(db, rawId) {
+  const idStr = String(rawId ?? '').trim();
+  if (!idStr) return null;
+
+  const rideIndex = db.rideOrders.findIndex(o => String(o.id) === idStr);
+  if (rideIndex !== -1) {
+    return { kind: 'ride', index: rideIndex, order: db.rideOrders[rideIndex] };
+  }
+
+  const deliveryIndex = db.deliveryOrders.findIndex(o => String(o.id) === idStr);
+  if (deliveryIndex !== -1) {
+    return { kind: 'delivery', index: deliveryIndex, order: db.deliveryOrders[deliveryIndex] };
+  }
+
+  return null;
+}
+
+function emitTripEvent(orderId, eventName, payload) {
+  const room = `trip:${orderId}`;
+  io.to(room).emit(eventName, payload);
+  io.emit(eventName, payload);
+}
+
+function calcBearingDeg(from, to) {
+  if (!from || !to) return 0;
+  const toRad = d => (Number(d) * Math.PI) / 180;
+  const toDeg = r => (r * 180) / Math.PI;
+  const dLon = toRad(Number(to.lng) - Number(from.lng));
+  const lat1 = toRad(from.lat);
+  const lat2 = toRad(to.lat);
+  const y = Math.sin(dLon) * Math.cos(lat2);
+  const x =
+    Math.cos(lat1) * Math.sin(lat2) -
+    Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+  return (toDeg(Math.atan2(y, x)) + 360) % 360;
+}
+
+// --- نرخەکان ---
 app.get('/api/taxi/rates', (req, res) => {
   const db = getTaxiData();
   res.json(db.rates);
@@ -641,12 +688,14 @@ app.post('/api/admin/taxi/rates', (req, res) => {
   }
 });
 
+// --- شۆفێران ---
 app.get('/api/taxi/drivers', (req, res) => {
   const db = getTaxiData();
   const approvedDrivers = db.driverRequests.filter(d => d.status === 'approved');
   res.json(approvedDrivers);
 });
 
+// --- دروستکردنی داواکاریی تەکسی و گەیاندن ---
 app.post('/api/taxi/orders', (req, res) => {
   try {
     const db = getTaxiData();
@@ -654,6 +703,7 @@ app.post('/api/taxi/orders', (req, res) => {
       id: req.body.id || Date.now(),
       status: 'pending',
       createdAt: new Date().toISOString(),
+      driverLocation: null,
       ...req.body
     };
     db.rideOrders.unshift(order);
@@ -673,6 +723,7 @@ app.post('/api/delivery/orders', (req, res) => {
       id: req.body.id || Date.now(),
       status: 'pending',
       createdAt: new Date().toISOString(),
+      driverLocation: null,
       ...req.body
     };
     db.deliveryOrders.unshift(cargoOrder);
@@ -685,31 +736,66 @@ app.post('/api/delivery/orders', (req, res) => {
   }
 });
 
+// --- وەرگرتنی داواکاری لەلایەن شۆفێر ---
 function handleAcceptOrder(req, res) {
-  const id = Number(req.params.id || req.body.orderId);
+  const rawId = req.params.id || (req.body && (req.body.orderId || req.body.id));
   const db = getTaxiData();
-  const ride = db.rideOrders.find(o => Number(o.id) === id);
-  const delivery = db.deliveryOrders.find(o => Number(o.id) === id);
-  const target = ride || delivery;
+  const found = findOrderById(db, rawId);
 
-  if (!target) {
+  if (!found) {
     return res.status(404).json({ error: 'داواکارییەکە نەدۆزرایەوە' });
   }
-  if (target.status === 'accepted') {
+
+  const target = found.order;
+  const body = req.body || {};
+  const driverId = body.driverId || body.driverPhone || body.driverName || null;
+  const existingDriverId = target.assignedDriver
+    ? (target.assignedDriver.driverId || target.assignedDriver.driverPhone || target.assignedDriver.driverName || null)
+    : null;
+
+  if (target.status !== 'pending' && existingDriverId && driverId && existingDriverId !== driverId) {
     return res.status(400).json({ error: 'ئەم داواکارییە پێشتر لەلایەن شۆفێرێکی ترەوە وەرگیراوە.' });
   }
 
+  const initialLoc = (body.lat !== undefined && body.lng !== undefined)
+    ? {
+        lat: Number(body.lat),
+        lng: Number(body.lng),
+        bearing: Number(body.bearing ?? 0),
+        updatedAt: new Date().toISOString()
+      }
+    : target.driverLocation || null;
+
   target.status = 'accepted';
-  target.assignedDriver = req.body;
+  target.acceptedAt = target.acceptedAt || new Date().toISOString();
+  target.assignedDriver = {
+    ...(target.assignedDriver || {}),
+    driverId: body.driverId ?? target.assignedDriver?.driverId ?? null,
+    driverName: body.driverName ?? target.assignedDriver?.driverName ?? '',
+    driverPhone: body.driverPhone ?? target.assignedDriver?.driverPhone ?? '',
+    driverCar: body.driverCar ?? target.assignedDriver?.driverCar ?? '',
+    driverPlate: body.driverPlate ?? target.assignedDriver?.driverPlate ?? ''
+  };
+  if (initialLoc && Number.isFinite(initialLoc.lat) && Number.isFinite(initialLoc.lng)) {
+    target.driverLocation = initialLoc;
+  }
+
   saveTaxiData(db);
 
-  io.emit('order_accepted_by_driver', {
-    orderId: id,
-    driverName: req.body.driverName,
-    driverPhone: req.body.driverPhone,
-    driverCar: req.body.driverCar,
-    driverPlate: req.body.driverPlate
-  });
+  const acceptPayload = {
+    orderId: target.id,
+    status: target.status,
+    driverName: target.assignedDriver.driverName,
+    driverPhone: target.assignedDriver.driverPhone,
+    driverCar: target.assignedDriver.driverCar,
+    driverPlate: target.assignedDriver.driverPlate,
+    driverLocation: target.driverLocation,
+    pickup: target.pickup || null,
+    dropoff: target.dropoff || null
+  };
+
+  emitTripEvent(target.id, 'order_accepted_by_driver', acceptPayload);
+  emitTripEvent(target.id, 'trip:status', { orderId: target.id, status: target.status });
 
   res.json({ success: true, order: target });
 }
@@ -717,21 +803,108 @@ function handleAcceptOrder(req, res) {
 app.post('/api/taxi/orders/accept', handleAcceptOrder);
 app.post('/api/taxi/orders/accept/:id', handleAcceptOrder);
 
-app.post('/api/taxi/orders/complete/:id', (req, res) => {
-  const id = Number(req.params.id);
-  const db = getTaxiData();
-  const ride = db.rideOrders.find(o => Number(o.id) === id);
-  const delivery = db.deliveryOrders.find(o => Number(o.id) === id);
-  const target = ride || delivery;
-  if (target) {
-    target.status = 'completed';
-    saveTaxiData(db);
-    io.emit('order_completed_by_driver', { orderId: id });
-    return res.json({ success: true });
+// --- گۆڕینی قۆناغەکانی گەشت (arrived_pickup / in_trip / completed / cancelled) ---
+function handleUpdateTripStatus(req, res) {
+  const rawId = req.params.id || (req.body && (req.body.orderId || req.body.id));
+  const nextStatus = String((req.body && req.body.status) || '').trim();
+
+  if (!ALLOWED_TRIP_STATUSES.has(nextStatus)) {
+    return res.status(400).json({ error: 'دۆخی گەشت نادروستە' });
   }
-  res.status(404).json({ error: 'داواکارییەکە نەدۆزرایەوە' });
+
+  const db = getTaxiData();
+  const found = findOrderById(db, rawId);
+  if (!found) {
+    return res.status(404).json({ error: 'داواکارییەکە نەدۆزرایەوە' });
+  }
+
+  const target = found.order;
+  target.status = nextStatus;
+  if (nextStatus === 'arrived_pickup') target.arrivedAt = new Date().toISOString();
+  if (nextStatus === 'in_trip') target.pickedUpAt = new Date().toISOString();
+  if (nextStatus === 'completed') target.completedAt = new Date().toISOString();
+
+  saveTaxiData(db);
+
+  const statusPayload = {
+    orderId: target.id,
+    status: target.status,
+    pickup: target.pickup || null,
+    dropoff: target.dropoff || null,
+    driverLocation: target.driverLocation || null,
+    updatedAt: new Date().toISOString()
+  };
+
+  emitTripEvent(target.id, 'trip_status_updated', statusPayload);
+  emitTripEvent(target.id, 'trip:status', statusPayload);
+
+  if (nextStatus === 'completed') {
+    emitTripEvent(target.id, 'order_completed_by_driver', { orderId: target.id });
+  }
+
+  return res.json({ success: true, order: target });
+}
+
+app.post('/api/taxi/orders/status/:id', handleUpdateTripStatus);
+app.post('/api/taxi/orders/status', handleUpdateTripStatus);
+
+// --- نوێکردنەوەی شوێن و ئاڕاستەی ئۆتۆمبێل بە HTTP (Fallback بۆ مۆبایل/تاقیکردنەوە) ---
+app.post('/api/taxi/drivers/location', (req, res) => {
+  try {
+    const { orderId, driverId, lat, lng, bearing, speed } = req.body || {};
+    const numLat = Number(lat);
+    const numLng = Number(lng);
+    if (!Number.isFinite(numLat) || !Number.isFinite(numLng)) {
+      return res.status(400).json({ error: 'کۆردیناتی lat و lng پێویستن' });
+    }
+
+    const db = getTaxiData();
+    const found = orderId ? findOrderById(db, orderId) : null;
+    const prevLoc = found && found.order.driverLocation ? found.order.driverLocation : null;
+    const computedBearing = (bearing !== undefined && bearing !== null && Number.isFinite(Number(bearing)))
+      ? Number(bearing)
+      : (prevLoc ? calcBearingDeg(prevLoc, { lat: numLat, lng: numLng }) : 0);
+
+    const locPayload = {
+      orderId: found ? found.order.id : (orderId || null),
+      driverId: driverId || null,
+      lat: numLat,
+      lng: numLng,
+      bearing: computedBearing,
+      speed: speed !== undefined ? Number(speed) : null,
+      status: found ? found.order.status : null,
+      updatedAt: new Date().toISOString()
+    };
+
+    if (found) {
+      found.order.driverLocation = {
+        lat: numLat,
+        lng: numLng,
+        bearing: computedBearing,
+        speed: locPayload.speed,
+        updatedAt: locPayload.updatedAt
+      };
+      saveTaxiData(db);
+      emitTripEvent(found.order.id, 'driver_location_update', locPayload);
+      emitTripEvent(found.order.id, 'driver:location', locPayload);
+    } else {
+      io.emit('driver_location_update', locPayload);
+      io.emit('driver:location', locPayload);
+    }
+
+    return res.json({ success: true, location: locPayload });
+  } catch (err) {
+    return res.status(500).json({ error: 'شوێنی شۆفێر نوێ نەکرایەوە' });
+  }
 });
 
+// --- تەواوکردنی گەشت ---
+app.post('/api/taxi/orders/complete/:id', (req, res) => {
+  req.body = { ...(req.body || {}), status: 'completed' };
+  return handleUpdateTripStatus(req, res);
+});
+
+// --- تۆمارکردنی شۆفێر ---
 function handleDriverRegister(req, res) {
   try {
     const db = getTaxiData();
@@ -762,6 +935,7 @@ function handleDriverRegister(req, res) {
 app.post('/api/taxi/drivers', handleDriverRegister);
 app.post('/api/taxi/drivers/register', handleDriverRegister);
 
+// --- ئەدمین ---
 app.get('/api/admin/taxi', (req, res) => {
   res.json(getTaxiData());
 });
@@ -786,6 +960,94 @@ app.delete('/api/admin/taxi/drivers/reject/:id', (req, res) => {
   saveTaxiData(db);
   res.json({ success: true });
 });
+
+// --- ڕووداوەکانی Socket.io بۆ جووڵەی ڕاستەوخۆی تەکسی ---
+io.on('connection', (socket) => {
+  socket.on('trip:join', (payload = {}) => {
+    const orderId = payload.orderId || payload.tripId;
+    if (!orderId) return;
+    socket.join(`trip:${orderId}`);
+
+    const db = getTaxiData();
+    const found = findOrderById(db, orderId);
+    if (found) {
+      socket.emit('trip:sync', {
+        orderId: found.order.id,
+        status: found.order.status,
+        pickup: found.order.pickup || null,
+        dropoff: found.order.dropoff || null,
+        assignedDriver: found.order.assignedDriver || null,
+        driverLocation: found.order.driverLocation || null
+      });
+    }
+  });
+
+  socket.on('driver:location', (payload = {}) => {
+    const orderId = payload.orderId || payload.tripId;
+    const lat = Number(payload.lat);
+    const lng = Number(payload.lng);
+    if (!orderId || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+    const db = getTaxiData();
+    const found = findOrderById(db, orderId);
+    const prevLoc = found && found.order.driverLocation ? found.order.driverLocation : null;
+    const bearing = (payload.bearing !== undefined && payload.bearing !== null && Number.isFinite(Number(payload.bearing)))
+      ? Number(payload.bearing)
+      : (prevLoc ? calcBearingDeg(prevLoc, { lat, lng }) : 0);
+
+    const locPayload = {
+      orderId,
+      tripId: orderId,
+      driverId: payload.driverId || null,
+      lat,
+      lng,
+      bearing,
+      speed: payload.speed !== undefined ? Number(payload.speed) : null,
+      status: found ? found.order.status : (payload.status || null),
+      updatedAt: new Date().toISOString()
+    };
+
+    if (found) {
+      found.order.driverLocation = {
+        lat,
+        lng,
+        bearing,
+        speed: locPayload.speed,
+        updatedAt: locPayload.updatedAt
+      };
+      saveTaxiData(db);
+    }
+
+    socket.to(`trip:${orderId}`).emit('driver:location', locPayload);
+    socket.to(`trip:${orderId}`).emit('driver_location_update', locPayload);
+  });
+
+  socket.on('trip:status', (payload = {}) => {
+    const orderId = payload.orderId || payload.tripId;
+    const status = String(payload.status || '').trim();
+    if (!orderId || !ALLOWED_TRIP_STATUSES.has(status)) return;
+
+    const db = getTaxiData();
+    const found = findOrderById(db, orderId);
+    if (found) {
+      found.order.status = status;
+      if (status === 'arrived_pickup') found.order.arrivedAt = new Date().toISOString();
+      if (status === 'in_trip') found.order.pickedUpAt = new Date().toISOString();
+      if (status === 'completed') found.order.completedAt = new Date().toISOString();
+      saveTaxiData(db);
+    }
+
+    const statusPayload = {
+      orderId,
+      tripId: orderId,
+      status,
+      updatedAt: new Date().toISOString()
+    };
+    emitTripEvent(orderId, 'trip:status', statusPayload);
+    emitTripEvent(orderId, 'trip_status_updated', statusPayload);
+  });
+});
+
 
 // ==========================================
 // --- بەشی یاریی دۆمینە (Domino Game Logic) ---
